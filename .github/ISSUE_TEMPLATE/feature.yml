@@ -1,0 +1,35 @@
+name: Funcionalidade
+description: Algo novo ou uma melhoria do que existe
+labels: [feature]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Título:** o resultado, numa frase que qualquer pessoa entenderia. Sem prefixo de tipo ou módulo.
+        Exemplo: *Backup do destino volta com um clique*.
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: Quem precisa, qual problema resolve e por que agora.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      description: Verificáveis — um teste, uma tela, um arquivo gravado.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Fora de escopo
+      description: O que alguém poderia esperar e esta issue não faz.
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notas técnicas
+      description: Abordagem, partes afetadas, riscos.

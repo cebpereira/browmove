@@ -1,6 +1,7 @@
 __pycache__/
 *.pyc
 *.csv
+/browmove/locale/
 /dist/
 # scripts que a extensão de modernização do VS Code cria
 /.github/modernize/

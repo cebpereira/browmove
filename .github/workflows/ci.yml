@@ -1,0 +1,124 @@
+name: CI
+
+# Roda em todo pull request e, chamado pelo Release, antes de cada publicação.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_call:
+    inputs:
+      version:
+        description: Versão dos pacotes, sem o "v"
+        type: string
+        default: 0.0.0
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ inputs.version || '0.0.0' }}
+
+jobs:
+  test:
+    name: Tests
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: debian:13
+    steps:
+      - name: Install dependencies
+        run: |
+          apt-get update -q
+          apt-get install -qy --no-install-recommends ca-certificates git make gettext xvfb xauth dbus desktop-file-utils \
+            adwaita-icon-theme python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 librsvg2-common
+      - uses: actions/checkout@v7
+      - name: Version script
+        run: tests/next-version.sh
+      - name: Unit and interface tests
+        env:
+          GSK_RENDERER: cairo
+          BROWMOVE_REQUIRE_UI: '1'
+        run: dbus-run-session -- xvfb-run -a make test
+      - name: Menu entry
+        run: |
+          make -s install PREFIX=/usr DESTDIR=/tmp/root
+          desktop-file-validate /tmp/root/usr/share/applications/*.desktop
+
+  package:
+    name: Packages
+    if: github.event.pull_request.draft != true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NFPM_VERSION: 2.49.2
+      NFPM_SHA256: 494554fc9105c0bcea5c5e8e6cb9b4ac155ff5b22f27501c9e9e8d8803ca1c15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install nfpm
+        run: |
+          file="nfpm_${NFPM_VERSION}_Linux_x86_64.tar.gz"
+          curl -fsSLO --retry 3 "https://github.com/goreleaser/nfpm/releases/download/v$NFPM_VERSION/$file"
+          echo "$NFPM_SHA256  $file" | sha256sum --check
+          sudo tar -xzf "$file" -C /usr/local/bin nfpm
+          rm "$file"
+      - name: Install gettext
+        run: sudo apt-get update -q && sudo apt-get install -qy gettext
+      - run: scripts/build-packages.sh "$VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: dist/
+          if-no-files-found: error
+
+  install:
+    name: Install on ${{ matrix.image }}
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: debian:13
+            install: apt-get update -q && apt-get install -qy --no-install-recommends ./dist/*.deb
+          - image: fedora:latest
+            install: dnf install -qy --setopt=install_weak_deps=False ./dist/*.rpm
+    container: ${{ matrix.image }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - run: ${{ matrix.install }}
+      - run: test "$(browmove --version)" = "Browmove $VERSION"
+
+  arch:
+    name: Install on Arch
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container: archlinux:base-devel
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - name: Build and install the AUR package
+        run: |
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          scripts/aur-package.sh "$VERSION" "dist/browmove-$VERSION.tar.gz" /home/builder/pkg
+          cp "dist/browmove-$VERSION.tar.gz" /home/builder/pkg/
+          chown -R builder /home/builder/pkg
+          pacman -Syu --noconfirm
+          su builder -c 'cd ~/pkg && PACKAGER="Carlos Elandro <c.elandro.bp@gmail.com>" makepkg --syncdeps --install --noconfirm'
+      - run: test "$(browmove --version)" = "Browmove $VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arch-package
+          path: /home/builder/pkg/browmove-${{ env.VERSION }}-1-any.pkg.tar.zst
+          if-no-files-found: error

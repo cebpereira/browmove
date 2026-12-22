@@ -7,12 +7,15 @@ import time
 import unittest
 from pathlib import Path
 
-from browmove import avatar, browsers, chromium as c
+from browmove import avatar, backups, browsers, chromium as c
+from browmove.restore import restore
 from browmove.session import MigrationError, Session
 
 SCHEMA = """
 CREATE TABLE urls(id INTEGER PRIMARY KEY AUTOINCREMENT,url LONGVARCHAR,title LONGVARCHAR,visit_count INTEGER DEFAULT 0 NOT NULL,typed_count INTEGER DEFAULT 0 NOT NULL,last_visit_time INTEGER NOT NULL,hidden INTEGER DEFAULT 0 NOT NULL);
-CREATE TABLE visits(id INTEGER PRIMARY KEY AUTOINCREMENT,url INTEGER NOT NULL,visit_time INTEGER NOT NULL,from_visit INTEGER,transition INTEGER DEFAULT 0 NOT NULL,visit_duration INTEGER DEFAULT 0 NOT NULL,consider_for_ntp_most_visited BOOLEAN DEFAULT FALSE NOT NULL,future INTEGER NOT NULL);
+CREATE TABLE visits(id INTEGER PRIMARY KEY AUTOINCREMENT,url INTEGER NOT NULL,visit_time INTEGER NOT NULL,from_visit INTEGER,transition INTEGER DEFAULT 0 NOT NULL,visit_duration INTEGER DEFAULT 0 NOT NULL,consider_for_ntp_most_visited BOOLEAN DEFAULT FALSE NOT NULL,future TEXT);
+CREATE TABLE meta(key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR);
+INSERT INTO meta VALUES ('version', '70'), ('last_compatible_version', '16');
 """
 NOW = int(time.time()) * 1_000_000
 
@@ -56,7 +59,7 @@ class Base(unittest.TestCase):
         for n, (address, days, origin) in enumerate(rows, 1):
             when = NOW + c.EPOCH - days * 86_400_000_000
             db.execute("INSERT INTO urls VALUES (?,?,?,1,0,?,0)", (n, address, "", when))
-            db.execute("INSERT INTO visits VALUES (?,?,?,?,1,0,1,0)", (n, n, when, origin))
+            db.execute("INSERT INTO visits VALUES (?,?,?,?,1,0,1,NULL)", (n, n, when, origin))
         db.commit()
         db.close()
 
@@ -115,13 +118,144 @@ class Migration(Base):
         (self.dst.parent / "SingletonLock").symlink_to(f"{socket.gethostname()}-{os.getpid()}")
         before = (self.dst / "History").read_bytes()
         session = self.session()
-        with self.assertRaisesRegex(MigrationError, "Feche"):
+        with self.assertRaisesRegex(MigrationError, "Close"):
             session.migrate(self.keys(session), [])
         self.assertEqual(before, (self.dst / "History").read_bytes())
+
+    def refused(self, label, action=None):
+        before = {p.name: p.read_bytes() for p in self.dst.iterdir()}
+        with self.assertRaisesRegex(MigrationError, f"{label}.*Nothing was changed"):
+            (action or self.session)()
+        self.assertEqual(before, {p.name: p.read_bytes() for p in self.dst.iterdir()})
+
+    def alter(self, profile, *statements):
+        db = sqlite3.connect(profile / "History")
+        for statement in statements:
+            db.execute(statement)
+        db.commit()
+        db.close()
+
+    def test_refuses_unknown_history(self):
+        changes = {
+            "versão incompatível": "UPDATE meta SET value = '71' WHERE key = 'last_compatible_version'",
+            "sem versão": "DELETE FROM meta",
+            "sem coluna usada": "ALTER TABLE visits RENAME COLUMN visit_time TO happened_at",
+            "sem tabela": "DROP TABLE visits",
+        }
+        original = {p: (p / "History").read_bytes() for p in (self.src, self.dst)}
+        for name, statement in changes.items():
+            for profile, label in ((self.src, "Vivaldi"), (self.dst, "Chromium")):
+                with self.subTest(name, browser=label):
+                    self.alter(profile, statement)
+                    self.refused(f"{label} history")
+                    (profile / "History").write_bytes(original[profile])
+
+    def test_refuses_new_mandatory_column(self):
+        self.alter(self.dst, "ALTER TABLE visits RENAME TO old",
+                   "CREATE TABLE visits(id INTEGER PRIMARY KEY, url INTEGER NOT NULL, visit_time INTEGER NOT NULL,"
+                   " from_visit INTEGER, transition INTEGER DEFAULT 0, visit_duration INTEGER DEFAULT 0, extra INTEGER NOT NULL)")
+        self.refused("Chromium history")
+
+    def test_newer_compatible_history_is_accepted(self):
+        self.alter(self.dst, "UPDATE meta SET value = '75' WHERE key = 'version'", "ALTER TABLE urls ADD COLUMN extra TEXT")
+        session = self.session()
+        self.assertEqual(session.migrate(self.keys(session), self.pages(session, 90)).visits, 2)
+
+    def test_binary_value_in_meta_is_accepted(self):
+        for profile in (self.src, self.dst):
+            self.alter(profile, "INSERT INTO meta VALUES ('other', CAST(x'0a0a08ffba' AS TEXT))")
+        session = self.session()
+        self.assertEqual(session.migrate(self.keys(session), self.pages(session, 90)).visits, 2)
+
+    def test_refuses_unknown_bookmarks(self):
+        good = json.loads((self.src / "Bookmarks").read_text())
+        for name, text in {
+            "versão": json.dumps({**good, "version": 2}),
+            "sem raízes": json.dumps({"version": 1}),
+            "tipo novo": json.dumps(good).replace('"type": "url"', '"type": "note"'),
+            "não é JSON": "cifrado",
+        }.items():
+            for profile, label in ((self.src, "Vivaldi"), (self.dst, "Chromium")):
+                with self.subTest(name, browser=label):
+                    (profile / "Bookmarks").write_text(text)
+                    self.refused(f"{label} bookmarks")
+                    (self.src / "Bookmarks").write_text(json.dumps(good))
+                    (self.dst / "Bookmarks").unlink(missing_ok=True)
+
+    def test_refuses_format_that_changes_midway(self):
+        session = self.session()
+        self.alter(self.dst, "UPDATE meta SET value = '71' WHERE key = 'last_compatible_version'")
+        self.refused("Chromium history", lambda: session.migrate(self.keys(session), self.pages(session)))
 
     def test_unknown_profile(self):
         with self.assertRaises(ValueError):
             browsers.resolve("vivaldi:../../etc")
+
+
+class Restore(Base):
+    def migrate(self):
+        session = Session("vivaldi:Default", "chromium:Default")
+        marks, pages = [], [p for _, group in session.sites() for p in group]
+
+        def walk(nodes):
+            for node in nodes:
+                marks.append(node["key"])
+                walk(node.get("children") or [])
+        for root in session.tree:
+            walk(root["children"])
+        session.migrate(marks, pages)
+
+    def data(self):
+        return {n: (self.dst / n).read_bytes() for n in (*backups.DATA_FILES, "History-shm") if (self.dst / n).exists()}
+
+    def lock(self, on):
+        lock = self.home / "chromium/SingletonLock"
+        if on:
+            lock.symlink_to(f"{socket.gethostname()}-{os.getpid()}")
+        else:
+            lock.unlink()
+
+    def test_goes_back_and_forth(self):
+        before = self.data()
+        self.migrate()
+        after = self.data()
+        self.assertNotEqual(before, after)
+        self.assertIn("Bookmarks", after)
+        restore(backups.list_backups()[0])
+        self.assertEqual(self.data(), before)  # inclusive sem o Bookmarks, que não existia
+        newest = backups.list_backups()[0]
+        self.assertEqual((newest.reason, newest.content, newest.browser), ("restore", "data", "Chromium"))
+        restore(newest)
+        self.assertEqual(self.data(), after)
+
+    def test_leftover_journals_go_away(self):
+        self.migrate()
+        for name in ("History-journal", "History-wal", "History-shm"):
+            (self.dst / name).write_bytes(b"velho")
+        restore(backups.list_backups()[0])
+        self.assertEqual(list(self.data()), ["History"])
+
+    def test_refuses_open_browser_and_incomplete_backup(self):
+        self.migrate()
+        after, backup = self.data(), backups.list_backups()[0]
+        self.lock(True)
+        with self.assertRaisesRegex(MigrationError, "Close Chromium"):
+            restore(backup)
+        self.lock(False)
+        (backup.folder / "History").unlink()
+        with self.assertRaisesRegex(MigrationError, "incomplete"):
+            restore(backup)
+        backup.files = ["../fora"]
+        with self.assertRaisesRegex(MigrationError, "incomplete"):
+            restore(backup)
+        self.assertEqual(self.data(), after)
+        self.assertEqual(len(backups.list_backups()), 1)
+
+    def test_list_ignores_other_folders(self):
+        (backups.home() / "antigo").mkdir(parents=True)
+        (backups.home() / "quebrado").mkdir()
+        (backups.home() / "quebrado" / backups.MANIFEST).write_text("[]")
+        self.assertEqual(backups.list_backups(), [])
 
 
 class Avatar(Base):
@@ -147,6 +281,36 @@ class Avatar(Base):
                 self.assertIsNone(self.picture(key))
                 self.assertEqual(json.loads(state.read_text())["keep"], 1)
 
+    def test_restore_brings_only_the_picture_back(self):
+        other = self.PNG + b"2"
+        for key in ("vivaldi", "chromium"):
+            with self.subTest(key):
+                state = self.state(key)
+                avatar.set_avatar(f"{key}:Default", self.PNG)
+                avatar.set_avatar(f"{key}:Default", other)
+                second, first = backups.list_backups()[:2]
+                data = json.loads(state.read_text())
+                data["profile"]["info_cache"]["Default"]["name"] = "Nome novo"
+                state.write_text(json.dumps(data))
+                restore(second)
+                self.assertEqual(self.picture(key).read_bytes(), self.PNG)
+                restore(first)
+                self.assertIsNone(self.picture(key))
+                self.assertEqual(json.loads(state.read_text())["profile"]["info_cache"]["Default"], {"name": "Nome novo"})
+                restore(backups.list_backups()[0])
+                self.assertEqual(self.picture(key).read_bytes(), self.PNG)
+
+    def test_vivaldi_picture_chosen_in_the_browser_comes_back(self):
+        own = self.home / "minha.jpg"
+        own.write_bytes(b"jpg")
+        state = self.state("vivaldi")
+        data = json.loads(state.read_text())
+        data["vivaldi"] = {"profile_image_path": [{"profile_path": str(self.src), "image_path": str(own)}]}
+        state.write_text(json.dumps(data))
+        avatar.set_avatar("vivaldi:Default", self.PNG)
+        restore(backups.list_backups()[0])
+        self.assertEqual(self.picture("vivaldi"), own)
+
     def test_refusals(self):
         state = self.state("chromium", gaia_id="123")
         before = state.read_bytes()
@@ -155,7 +319,7 @@ class Avatar(Base):
         with self.assertRaisesRegex(ValueError, "PNG"):
             avatar.set_avatar("chromium:Default", b"GIF89a")
         (state.parent / "SingletonLock").symlink_to(f"{socket.gethostname()}-{os.getpid()}")
-        with self.assertRaisesRegex(ValueError, "Feche"):
+        with self.assertRaisesRegex(ValueError, "Close"):
             avatar.set_avatar("chromium:Default", self.PNG)
         self.assertEqual(state.read_bytes(), before)
 

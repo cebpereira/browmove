@@ -1,0 +1,38 @@
+name: browmove
+arch: all
+version: ${VERSION}
+release: "1"
+maintainer: Carlos Elandro <c.elandro.bp@gmail.com>
+description: |
+  Move bookmarks and history between browser profiles
+  Browmove copies bookmarks and history between Vivaldi, Brave, Chrome and
+  Chromium profiles, in any direction, and sets profile pictures.
+homepage: https://github.com/cebpereira/browmove
+license: GPL-3.0-or-later
+section: utils
+contents:
+  - src: dist/root/usr/
+    dst: /usr/
+    type: tree
+  - src: LICENSE
+    dst: /usr/share/doc/browmove/copyright
+    packager: deb
+  - src: LICENSE
+    dst: /usr/share/licenses/browmove/LICENSE
+    packager: rpm
+overrides:
+  deb:
+    depends:
+      - python3 (>= 3.11)
+      - python3-gi
+      - python3-gi-cairo
+      - gir1.2-gtk-4.0
+      - gir1.2-adw-1 (>= 1.7)
+  rpm:
+    depends:
+      - python3 >= 3.11
+      - python3-gobject
+      - python3-cairo
+      - gobject-introspection
+      - gtk4
+      - libadwaita >= 1.7

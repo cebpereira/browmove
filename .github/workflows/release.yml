@@ -1,0 +1,129 @@
+name: Release
+
+# Todo push na main é uma release: o PR develop → main, ou um hotfix/*. Os
+# testes e os pacotes precisam passar antes de a tag existir (docs/releases.md).
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/ISSUE_TEMPLATE/**'
+
+concurrency:
+  group: release-main
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Next version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      version: ${{ steps.next.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: next
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          tag=$(scripts/next-version.sh "$GITHUB_SHA") || status=$?
+          if [ "$status" = 3 ]; then
+            echo "::notice::$GITHUB_SHA is already released; nothing to publish."
+            exit 0
+          fi
+          [ "$status" = 0 ] || exit "$status"
+          scripts/release-notes.sh "$GITHUB_SHA" "$tag" > notes.md
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.next.outputs.version != ''
+        with:
+          name: notes
+          path: notes.md
+
+  ci:
+    name: CI
+    needs: version
+    if: needs.version.outputs.version != ''
+    uses: ./.github/workflows/ci.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  publish:
+    name: Tag and publish
+    needs: [version, ci]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: arch-package
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
+          name: notes
+      - name: Create the tag and the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: v${{ needs.version.outputs.version }}
+        run: |
+          (cd dist && sha256sum -- *.deb *.rpm *.pkg.tar.zst > SHA256SUMS)
+          gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md \
+            dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/SHA256SUMS
+          echo "Released $TAG" >> "$GITHUB_STEP_SUMMARY"
+
+  aur:
+    name: Update the AUR
+    needs: [version, publish]
+    if: vars.AUR_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: archlinux:base-devel
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm git openssh
+      - uses: actions/checkout@v7
+      - name: Push the new version
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          curl -fsSL --retry 5 --retry-all-errors -o source.tar.gz \
+            "https://github.com/$GITHUB_REPOSITORY/archive/refs/tags/v$VERSION.tar.gz"
+          install -m600 /dev/null "$RUNNER_TEMP/aur"
+          printf '%s\n' "$AUR_SSH_KEY" > "$RUNNER_TEMP/aur"
+          export GIT_SSH_COMMAND="ssh -i $RUNNER_TEMP/aur -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$PWD/packaging/aur/known_hosts"
+          git clone ssh://aur@aur.archlinux.org/browmove.git /tmp/aur
+          scripts/aur-package.sh "$VERSION" source.tar.gz /tmp/aur
+          useradd -m builder
+          chown -R builder /tmp/aur
+          su builder -c 'cd /tmp/aur && makepkg --printsrcinfo > .SRCINFO'
+          chown -R root /tmp/aur
+          cd /tmp/aur
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "::notice::The AUR already has $VERSION."
+            exit 0
+          fi
+          git -c user.name=cebpereira -c user.email=c.elandro.bp@gmail.com commit -m "Update to $VERSION"
+          git push origin HEAD:master
+      - name: Remove the key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/aur"

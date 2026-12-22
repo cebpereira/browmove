@@ -1,0 +1,28 @@
+name: Manutenção
+description: Dependências, infraestrutura, documentação ou refatoração
+labels: [chore]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Título:** o que fica feito. Exemplo: *Testar os pacotes também no Ubuntu*.
+  - type: textarea
+    id: context
+    attributes:
+      label: Contexto
+      description: O que fazer e por quê.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: risks
+    attributes:
+      label: Riscos
+      description: O que pode quebrar, e como voltar atrás.

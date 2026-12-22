@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Bro, versão simplificada para tamanhos pequenos</title>
+  <path d="M17 26v4M23 26l1 4M28 24l2 4" fill="none" stroke="#c23b1a" stroke-width="2.600" stroke-linecap="round"/>
+  <path d="M10 8h21v15a4 4 0 0 1-4 4H14a4 4 0 0 1-4-4z" fill="#12899d"/>
+  <path d="M10 8V5a4 4 0 0 1 4-4h13a4 4 0 0 1 4 4v3z" fill="#e4eaeb"/>
+  <path d="M23 9.800l2 4.100 4.500.6-3.300 3.100.8 4.500-4-2.200-4 2.200.8-4.500-3.300-3.100 4.500-.6z" fill="#f8c22e"/>
+  <path d="M6.500 20v-6M13.500 20v-7" stroke="#c23b1a" stroke-width="2.200"/>
+  <ellipse cx="10" cy="23.500" rx="8.500" ry="6" fill="#e8562a"/>
+  <g fill="#fff" stroke="#c23b1a" stroke-width="1"><circle cx="6" cy="13.500" r="3.300"/><circle cx="13.500" cy="12.500" r="3.300"/></g>
+  <circle cx="5.700" cy="13.800" r="1.700" fill="#241f31"/><circle cx="13.200" cy="12.800" r="1.700" fill="#241f31"/>
+  <path d="M8 24.500a3 3 0 0 0 4.500 0" fill="none" stroke="#7a1f0a" stroke-width="1.300" stroke-linecap="round"/>
+  <path d="M7.500 26.500a4 4 0 1 0-1.500 4L4 28.500z" fill="#f7956f"/>
+</svg>

@@ -1,0 +1,23 @@
+# Maintainer: Carlos Elandro <c.elandro.bp@gmail.com>
+# pkgver e sha256sums são preenchidos por scripts/aur-package.sh
+pkgname=browmove
+pkgver=0.0.0
+pkgrel=1
+pkgdesc="Move bookmarks and history between browser profiles"
+arch=('any')
+url="https://github.com/cebpereira/browmove"
+license=('GPL-3.0-or-later')
+depends=('gtk4' 'hicolor-icon-theme' 'libadwaita' 'python' 'python-cairo' 'python-gobject')
+makedepends=('gettext')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+check() {
+  cd "$pkgname-$pkgver"
+  python -m unittest tests.test_browmove
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  make install PREFIX=/usr DESTDIR="$pkgdir" VERSION="$pkgver"
+}
