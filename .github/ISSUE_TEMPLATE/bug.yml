@@ -1,0 +1,60 @@
+name: Bug
+description: Algo não funciona como deveria
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Título:** o comportamento errado, como é visto.
+        Exemplo: *Favoritos do celular não aparecem na lista*.
+
+        Não cole seu histórico, seus favoritos nem senhas. Esconda dados pessoais nas capturas de tela.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passos para reproduzir
+      value: |
+        1. 
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Esperado
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Obtido
+    validations:
+      required: true
+  - type: dropdown
+    id: environment
+    attributes:
+      label: Instalação
+      options: [Arch (AUR), Debian ou Ubuntu (.deb), Fedora (.rpm), código-fonte]
+    validations:
+      required: true
+  - type: dropdown
+    id: impact
+    attributes:
+      label: Impacto
+      options:
+        - Perdi dados ou o navegador não abre
+        - Atrapalha, mas há contorno
+        - Cosmético
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidência
+      description: Versão do Browmove e dos navegadores, mensagem de erro, saída do terminal, captura de tela.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Critérios de aceite
+      description: Além de corrigir — o teste que impede a volta do bug, por exemplo.
+      value: |
+        - [ ] Teste que reproduz o bug e passa com a correção
