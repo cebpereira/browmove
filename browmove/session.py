@@ -3,7 +3,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import browsers, chromium
+from . import backups, browsers, chromium
 from .chromium import MigrationError, UnknownFormat
 
 
@@ -79,7 +79,8 @@ class Session:
         must_be_closed()
         try:
             enter("Salvando uma cópia do destino")
-            backup = chromium.backup(target, self.target_id.replace(":", "_").replace(" ", "-"))
+            backup = backups.create(
+                browser, self.target_id, "migration", "data", [target / name for name in backups.DATA_FILES])
             chromium.discard(target)
             temps, marks, visits = {}, 0, 0
             if bookmarks:

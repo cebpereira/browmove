@@ -7,7 +7,8 @@ import time
 import unittest
 from pathlib import Path
 
-from browmove import avatar, browsers, chromium as c
+from browmove import avatar, backups, browsers, chromium as c
+from browmove.restore import restore
 from browmove.session import MigrationError, Session
 
 SCHEMA = """
@@ -191,6 +192,72 @@ class Migration(Base):
             browsers.resolve("vivaldi:../../etc")
 
 
+class Restore(Base):
+    def migrate(self):
+        session = Session("vivaldi:Default", "chromium:Default")
+        marks, pages = [], [p for _, group in session.sites() for p in group]
+
+        def walk(nodes):
+            for node in nodes:
+                marks.append(node["key"])
+                walk(node.get("children") or [])
+        for root in session.tree:
+            walk(root["children"])
+        session.migrate(marks, pages)
+
+    def data(self):
+        return {n: (self.dst / n).read_bytes() for n in (*backups.DATA_FILES, "History-shm") if (self.dst / n).exists()}
+
+    def lock(self, on):
+        lock = self.home / "chromium/SingletonLock"
+        if on:
+            lock.symlink_to(f"{socket.gethostname()}-{os.getpid()}")
+        else:
+            lock.unlink()
+
+    def test_goes_back_and_forth(self):
+        before = self.data()
+        self.migrate()
+        after = self.data()
+        self.assertNotEqual(before, after)
+        self.assertIn("Bookmarks", after)
+        restore(backups.list_backups()[0])
+        self.assertEqual(self.data(), before)  # inclusive sem o Bookmarks, que não existia
+        newest = backups.list_backups()[0]
+        self.assertEqual((newest.reason, newest.content, newest.browser), ("restore", "data", "Chromium"))
+        restore(newest)
+        self.assertEqual(self.data(), after)
+
+    def test_leftover_journals_go_away(self):
+        self.migrate()
+        for name in ("History-journal", "History-wal", "History-shm"):
+            (self.dst / name).write_bytes(b"velho")
+        restore(backups.list_backups()[0])
+        self.assertEqual(list(self.data()), ["History"])
+
+    def test_refuses_open_browser_and_incomplete_backup(self):
+        self.migrate()
+        after, backup = self.data(), backups.list_backups()[0]
+        self.lock(True)
+        with self.assertRaisesRegex(MigrationError, "Feche o Chromium"):
+            restore(backup)
+        self.lock(False)
+        (backup.folder / "History").unlink()
+        with self.assertRaisesRegex(MigrationError, "incompleto"):
+            restore(backup)
+        backup.files = ["../fora"]
+        with self.assertRaisesRegex(MigrationError, "incompleto"):
+            restore(backup)
+        self.assertEqual(self.data(), after)
+        self.assertEqual(len(backups.list_backups()), 1)
+
+    def test_list_ignores_other_folders(self):
+        (backups.home() / "antigo").mkdir(parents=True)
+        (backups.home() / "quebrado").mkdir()
+        (backups.home() / "quebrado" / backups.MANIFEST).write_text("[]")
+        self.assertEqual(backups.list_backups(), [])
+
+
 class Avatar(Base):
     PNG = b"\x89PNG\r\n\x1a\n" + b"\0\0\0\rIHDR" + (64).to_bytes(4, "big") * 2 + b"resto"
 
@@ -213,6 +280,36 @@ class Avatar(Base):
                 avatar.set_avatar(f"{key}:Default")
                 self.assertIsNone(self.picture(key))
                 self.assertEqual(json.loads(state.read_text())["keep"], 1)
+
+    def test_restore_brings_only_the_picture_back(self):
+        other = self.PNG + b"2"
+        for key in ("vivaldi", "chromium"):
+            with self.subTest(key):
+                state = self.state(key)
+                avatar.set_avatar(f"{key}:Default", self.PNG)
+                avatar.set_avatar(f"{key}:Default", other)
+                second, first = backups.list_backups()[:2]
+                data = json.loads(state.read_text())
+                data["profile"]["info_cache"]["Default"]["name"] = "Nome novo"
+                state.write_text(json.dumps(data))
+                restore(second)
+                self.assertEqual(self.picture(key).read_bytes(), self.PNG)
+                restore(first)
+                self.assertIsNone(self.picture(key))
+                self.assertEqual(json.loads(state.read_text())["profile"]["info_cache"]["Default"], {"name": "Nome novo"})
+                restore(backups.list_backups()[0])
+                self.assertEqual(self.picture(key).read_bytes(), self.PNG)
+
+    def test_vivaldi_picture_chosen_in_the_browser_comes_back(self):
+        own = self.home / "minha.jpg"
+        own.write_bytes(b"jpg")
+        state = self.state("vivaldi")
+        data = json.loads(state.read_text())
+        data["vivaldi"] = {"profile_image_path": [{"profile_path": str(self.src), "image_path": str(own)}]}
+        state.write_text(json.dumps(data))
+        avatar.set_avatar("vivaldi:Default", self.PNG)
+        restore(backups.list_backups()[0])
+        self.assertEqual(self.picture("vivaldi"), own)
 
     def test_refusals(self):
         state = self.state("chromium", gaia_id="123")
