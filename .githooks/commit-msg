@@ -1,0 +1,39 @@
+#!/bin/sh
+# Browmove commit policy.
+# Conventional Commits, scoped by area, without Co-Authored-By trailers.
+
+msg_file="$1"
+subject=$(head -1 "$msg_file")
+
+# Allow merges, reverts and fixup/squash commits through untouched.
+case "$subject" in
+    "Merge "*|"Revert "*|"fixup!"*|"squash!"*) exit 0 ;;
+esac
+
+pattern='^(feat|fix|refactor|perf|test|docs|build|ci|chore)(\([a-z0-9._-]+\))?!?: [a-z].{0,79}$'
+
+if ! printf '%s' "$subject" | grep -Eq "$pattern"; then
+    echo "✗ Commit message does not follow Conventional Commits." >&2
+    echo >&2
+    echo "  Got:      $subject" >&2
+    echo "  Expected: type(scope): subject" >&2
+    echo >&2
+    echo "  type   feat | fix | refactor | perf | test | docs | build | ci | chore" >&2
+    echo "  scope  the area: core, chromium, faces, ui, packaging, i18n" >&2
+    echo "  subject  imperative, lowercase, no trailing period, max 80 chars" >&2
+    echo >&2
+    echo "  Example: feat(ui): show the profile pictures on the route page" >&2
+    exit 1
+fi
+
+if printf '%s' "$subject" | grep -Eq '\.$'; then
+    echo "✗ Subject must not end with a period." >&2
+    exit 1
+fi
+
+if grep -qi '^Co-Authored-By:' "$msg_file"; then
+    echo "✗ Co-Authored-By trailers are not used in this repository." >&2
+    exit 1
+fi
+
+exit 0
