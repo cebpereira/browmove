@@ -32,7 +32,7 @@ jobs:
       - name: Install dependencies
         run: |
           apt-get update -q
-          apt-get install -qy --no-install-recommends git make xvfb xauth dbus desktop-file-utils \
+          apt-get install -qy --no-install-recommends git make gettext xvfb xauth dbus desktop-file-utils \
             adwaita-icon-theme python3-gi python3-gi-cairo gir1.2-gtk-4.0 gir1.2-adw-1 librsvg2-common
       - uses: actions/checkout@v7
       - name: Version script
@@ -64,6 +64,8 @@ jobs:
           echo "$NFPM_SHA256  $file" | sha256sum --check
           sudo tar -xzf "$file" -C /usr/local/bin nfpm
           rm "$file"
+      - name: Install gettext
+        run: sudo apt-get update -q && sudo apt-get install -qy gettext
       - run: scripts/build-packages.sh "$VERSION"
       - uses: actions/upload-artifact@v7
         with:
