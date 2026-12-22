@@ -14,7 +14,7 @@ Precisa de Python 3, PyGObject, pycairo, GTK 4 e libadwaita 1.7 ou mais nova. No
 
 - A origem é só leitura e pode ficar aberta. O navegador de destino precisa estar fechado e já ter sido aberto uma vez.
 - Se o navegador usar um formato que o Browmove ainda não conhece, a migração é recusada e nada é alterado.
-- Antes de gravar, o destino é copiado para `~/.local/share/browmove/backups`. Para desfazer, feche o navegador e copie `Bookmarks` e `History` do backup de volta para a pasta do perfil.
+- Antes de gravar, o destino é copiado para `~/.local/share/browmove/backups`. Para desfazer, abra **Menu → Backups** e clique em **Restaurar**.
 - Repetir a migração não duplica itens.
 - Brave, Chrome e Chromium apagam visitas com mais de 90 dias.
 - As senhas vão pelo CSV dos próprios navegadores. Cookies, extensões, notas e workspaces não são migrados.
