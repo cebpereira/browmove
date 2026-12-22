@@ -5,6 +5,7 @@ VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null | sed 's/^v/
 APP = io.github.cebpereira.Browmove
 LIB = $(PREFIX)/lib/browmove
 D = $(DESTDIR)
+ICONS = $(D)$(PREFIX)/share/icons/hicolor
 
 CATALOGS = $(patsubst po/%.po,browmove/locale/%/LC_MESSAGES/browmove.mo,$(wildcard po/*.po))
 
@@ -43,7 +44,8 @@ install: translations
 	printf '__version__ = "%s"\n' "$(or $(VERSION),dev)" > "$(D)$(LIB)/browmove/__init__.py"
 	printf '#!/bin/sh\nPYTHONPATH="%s" exec python3 -P -m browmove "$$@"\n' "$(LIB)" > "$(D)$(PREFIX)/bin/browmove"
 	chmod 755 "$(D)$(PREFIX)/bin/browmove"
-	install -Dm644 data/$(APP).svg "$(D)$(PREFIX)/share/icons/hicolor/scalable/apps/$(APP).svg"
+	install -Dm644 data/$(APP).svg "$(ICONS)/scalable/apps/$(APP).svg"
+	for size in 16x16 24x24 32x32; do install -Dm644 data/$(APP)-small.svg "$(ICONS)/$$size/apps/$(APP).svg" || exit 1; done
 	install -d "$(D)$(PREFIX)/share/applications"
 	sed 's|@BINDIR@|$(PREFIX)/bin|' data/$(APP).desktop.in > "$(D)$(PREFIX)/share/applications/$(APP).desktop"
 	chmod 644 "$(D)$(LIB)/browmove/__init__.py" "$(D)$(PREFIX)/share/applications/$(APP).desktop"
@@ -51,4 +53,4 @@ install: translations
 uninstall:
 	rm -rf "$(D)$(LIB)"
 	rm -f "$(D)$(PREFIX)/bin/browmove" "$(D)$(PREFIX)/share/applications/$(APP).desktop"
-	rm -f "$(D)$(PREFIX)/share/icons/hicolor/scalable/apps/$(APP).svg"
+	for size in scalable 16x16 24x24 32x32; do rm -f "$(ICONS)/$$size/apps/$(APP).svg"; done

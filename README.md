@@ -1,5 +1,7 @@
 # Browmove
 
+<img src="data/io.github.cebpereira.Browmove.svg" width="160" align="right" alt="Bro, a hermit crab whose shell is a browser window">
+
 [Português](README.pt.md)
 
 Move bookmarks and history between Vivaldi, Brave, Chrome and Chromium profiles, in any direction. You see what will go, choose item by item, and can undo it later. Browmove also sets profile pictures.
@@ -53,6 +55,10 @@ In the **Profile pictures** tab, use letters on a color or an image. The browser
 ## Language
 
 Browmove follows the system language: Portuguese or English. To choose one: `LANGUAGE=pt_BR browmove`.
+
+## Who is the crab?
+
+That is Bro. Hermit crabs change shells as they grow and carry on with their lives. Bro does it with browsers.
 
 ## Contributing
 
