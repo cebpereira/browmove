@@ -1,5 +1,7 @@
 # Browmove
 
+<img src="data/io.github.cebpereira.Browmove.svg" width="160" align="right" alt="Bro, um caranguejo-eremita cuja concha é uma janela de navegador">
+
 [English](README.md)
 
 Leva favoritos e histórico entre perfis de Vivaldi, Brave, Chrome e Chromium, em qualquer sentido. Você vê o que vai, escolhe item por item e pode desfazer depois. O Browmove também troca a foto dos perfis.
@@ -53,6 +55,10 @@ Na aba **Fotos de perfil**, use letras com uma cor ou uma imagem. O navegador pr
 ## Idioma
 
 O Browmove segue o idioma do sistema: português ou inglês. Para escolher: `LANGUAGE=pt_BR browmove`.
+
+## Quem é o caranguejo?
+
+É o Bro. Caranguejos-eremitas trocam de concha quando crescem e seguem a vida. O Bro faz isso com navegadores.
 
 ## Como colaborar
 
