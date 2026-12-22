@@ -7,7 +7,7 @@ from tests.test_browmove import Base
 try:
     from browmove.ui import app, faces, move, tree
     from browmove.session import Session
-    from gi.repository import Adw, Gtk
+    from gi.repository import Adw, GLib, Gtk
     AVAILABLE = Gtk.init_check()
 except (ImportError, ValueError):
     AVAILABLE = False
@@ -51,6 +51,22 @@ class Interface(Base):
         route.source.choose("vivaldi:Default")
         route.target.choose("vivaldi:Default")
         self.assertFalse(route.next.get_sensitive())
+
+    def test_unknown_format_is_explained_in_a_dialog(self):
+        (self.dst / "Bookmarks").write_text("cifrado")
+        self.window.present()
+        route = self.window.route
+        route.source.choose("vivaldi:Default")
+        route.target.choose("chromium:Default")
+        route.on_next(None)
+        limit = GLib.get_monotonic_time() + 5_000_000
+        while route.loading and GLib.get_monotonic_time() < limit:
+            GLib.MainContext.default().iteration(False)
+        self.assertFalse(route.loading)
+        self.assertTrue(route.next.get_sensitive())
+        dialog = self.window.get_visible_dialog()
+        self.assertIn("favoritos do Chromium", dialog.get_body())
+        self.assertIn("Atualize o Browmove", dialog.get_body())
 
     def test_letters_become_a_valid_picture(self):
         from browmove.avatar import check_png
