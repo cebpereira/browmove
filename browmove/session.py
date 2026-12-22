@@ -1,9 +1,10 @@
 """Uma migração entre dois perfis, sem nada de interface."""
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
 from . import browsers, chromium
-from .chromium import MigrationError
+from .chromium import MigrationError, UnknownFormat
 
 
 @dataclass
@@ -13,6 +14,17 @@ class Result:
     backup: Path
 
 
+@contextmanager
+def explaining(browser):
+    """Troca o aviso de formato desconhecido por um que diz qual navegador e o que fazer."""
+    try:
+        yield
+    except UnknownFormat as error:
+        raise MigrationError(
+            f"Esta versão do Browmove ainda não conhece o formato do {error} do {browser['label']}. "
+            "Nada foi alterado. Atualize o Browmove e tente de novo.") from error
+
+
 class Session:
     """Guarda o que foi lido: a migração usa exatamente o que apareceu na tela."""
 
@@ -20,14 +32,16 @@ class Session:
         if source_id == target_id:
             raise MigrationError("Origem e destino são o mesmo perfil.")
         self.target_id = target_id
-        _, _, source = browsers.resolve(source_id)
+        origin, _, source = browsers.resolve(source_id)
         browser, _, target = browsers.resolve(target_id)
         if not (target / "History").exists():
             raise MigrationError(f"Abra o {browser['label']} uma vez nesse perfil, feche e tente de novo.")
-        seen = chromium.bookmark_index(chromium.read_bookmarks(target))
-        self.tree = chromium.mark_existing(chromium.read_bookmarks(source), seen)
-        self.history = chromium.read_history(source)
-        self._visits = chromium.visit_index(chromium.read_history(target))
+        with explaining(browser):
+            seen = chromium.bookmark_index(chromium.read_bookmarks(target))
+            self._visits = chromium.visit_index(chromium.read_history(target))
+        with explaining(origin):
+            self.tree = chromium.mark_existing(chromium.read_bookmarks(source), seen)
+            self.history = chromium.read_history(source)
         # Chromium apaga visitas com mais de 90 dias; o Vivaldi deixa configurar.
         self.keeps90 = browser["key"] != "vivaldi"
 
@@ -70,10 +84,12 @@ class Session:
             temps, marks, visits = {}, 0, 0
             if bookmarks:
                 enter("Levando os favoritos")
-                temps["Bookmarks"], marks = chromium.prepare_bookmarks(target, self.tree, bookmarks, step)
+                with explaining(browser):
+                    temps["Bookmarks"], marks = chromium.prepare_bookmarks(target, self.tree, bookmarks, step)
             if pages:
                 enter("Levando o histórico")
-                temps["History"], visits = chromium.prepare_history(target, pages, step)
+                with explaining(browser):
+                    temps["History"], visits = chromium.prepare_history(target, pages, step)
             enter("Gravando no destino")
             must_be_closed()
             chromium.commit(target, temps)

@@ -26,8 +26,63 @@ SKELETON = {
 }
 
 
+# Versão mais nova do banco de histórico com que o Browmove foi testado.
+HISTORY_VERSION = 70
+HISTORY_COLUMNS = {
+    "urls": {"id", "url", "title", "visit_count", "typed_count", "last_visit_time", "hidden"},
+    "visits": {"id", "url", "visit_time", "from_visit", "transition", "visit_duration"},
+}
+
+
 class MigrationError(Exception):
     pass
+
+
+class UnknownFormat(MigrationError):
+    """O arquivo não é como o que foi testado: gravar às cegas poderia estragar o perfil."""
+
+
+# ---------- formatos conhecidos ----------
+
+def check_history(db):
+    try:
+        # Só esta chave: outras guardam valores binários, que não se leem como texto.
+        compatible = db.execute("SELECT value FROM meta WHERE key = 'last_compatible_version'").fetchone()
+        # O Chromium sobe este número quando versões antigas não podem mais usar o banco.
+        if int(compatible[0]) > HISTORY_VERSION:
+            raise UnknownFormat("histórico")
+        for table, used in HISTORY_COLUMNS.items():
+            columns = db.execute(f"PRAGMA table_info({table})").fetchall()
+            mandatory = {name for _, name, _, required, default, pk in columns
+                         if required and default is None and not pk}
+            if not used <= {c[1] for c in columns} or not mandatory <= used:
+                raise UnknownFormat("histórico")
+    except (sqlite3.DatabaseError, KeyError, ValueError, TypeError) as error:
+        raise UnknownFormat("histórico") from error
+
+
+def load_bookmarks(path):
+    """Lê o arquivo de favoritos e confere a estrutura inteira."""
+    def check(node):
+        if node["type"] == "folder":
+            for kid in node["children"]:
+                check(kid)
+        elif node["type"] != "url" or not isinstance(node["url"], str):
+            raise ValueError(node["type"])
+        if not isinstance(node["name"], str):
+            raise ValueError("name")
+        int(node["id"])
+
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if data["version"] != 1:
+            raise ValueError(data["version"])
+        for native in ROOTS.values():
+            if native in data["roots"]:
+                check(data["roots"][native])
+        return data
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
+        raise UnknownFormat("arquivo de favoritos") from error
 
 
 def domain(url):
@@ -48,7 +103,7 @@ def read_bookmarks(profile):
     path = profile / "Bookmarks"
     if not path.exists():
         return []
-    data = json.loads(path.read_text(encoding="utf-8"))
+    data = load_bookmarks(path)
     counter = iter(range(1, 1 << 40))
 
     def convert(node):
@@ -96,6 +151,7 @@ def read_history(profile):
     with tempfile.TemporaryDirectory(prefix="browmove-") as folder:
         db = _snapshot(source, folder)
         try:
+            check_history(db)
             pages = {}
             for pid, url, title, typed, hidden in db.execute(
                     "SELECT id, url, title, typed_count, hidden FROM urls"):
@@ -177,7 +233,7 @@ def prepare_bookmarks(profile, tree, selected, progress):
     """Mescla numa cópia ao lado do original e devolve (temporário, adicionados)."""
     path = profile / "Bookmarks"
     if path.exists():
-        data = json.loads(path.read_text(encoding="utf-8"))
+        data = load_bookmarks(path)
     else:
         data = {"roots": {}, "version": 1}
     for native, (nid, guid, name) in SKELETON.items():
@@ -238,15 +294,6 @@ def _insert(db, table, values):
     return db.execute(f"INSERT INTO {table} ({names}) VALUES ({marks})", list(values.values())).lastrowid
 
 
-def _filler(db, table, known):
-    """Valor neutro para colunas obrigatórias que uma versão futura venha a criar."""
-    out = {}
-    for _, name, kind, required, default, pk in db.execute(f"PRAGMA table_info({table})"):
-        if required and default is None and not pk and name not in known:
-            out[name] = "" if "CHAR" in kind.upper() or "TEXT" in kind.upper() else 0
-    return out
-
-
 def prepare_history(profile, pages, progress):
     source = profile / "History"
     if not source.exists():
@@ -262,9 +309,8 @@ def prepare_history(profile, pages, progress):
     temp.chmod(0o600)
     db = sqlite3.connect(temp)
     try:
+        check_history(db)
         visit_columns = {r[1] for r in db.execute("PRAGMA table_info(visits)")}
-        url_fill = _filler(db, "urls", {"last_visit_time"})
-        visit_fill = _filler(db, "visits", {"url", "visit_time"})
         known = {url: pid for pid, url in db.execute("SELECT id, url FROM urls")}
         seen = set(db.execute("SELECT url, visit_time FROM visits"))
         ids, links, added = {}, [], 0
@@ -276,7 +322,7 @@ def prepare_history(profile, pages, progress):
                 typed = min(page["typed"], len(fresh))
                 if pid is None:
                     pid = known[page["url"]] = _insert(db, "urls", {
-                        **url_fill, "url": page["url"], "title": page["title"], "visit_count": len(fresh),
+                        "url": page["url"], "title": page["title"], "visit_count": len(fresh),
                         "typed_count": typed, "last_visit_time": latest, "hidden": page["hidden"]})
                 else:
                     db.execute(
@@ -285,7 +331,7 @@ def prepare_history(profile, pages, progress):
                         " title = CASE WHEN title IS NULL OR title = '' THEN ? ELSE title END WHERE id = ?",
                         (len(fresh), typed, latest, page["hidden"], page["title"], pid))
                 for visit in fresh:
-                    row = {**visit_fill, "url": pid, "visit_time": visit["time"] + EPOCH, "from_visit": 0,
+                    row = {"url": pid, "visit_time": visit["time"] + EPOCH, "from_visit": 0,
                            "transition": visit["transition"], "visit_duration": visit["duration"]}
                     if "consider_for_ntp_most_visited" in visit_columns:
                         row["consider_for_ntp_most_visited"] = visit["ntp"]

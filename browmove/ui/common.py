@@ -54,6 +54,13 @@ def message(error):
     return str(error) or type(error).__name__
 
 
+def explain(window, heading, error):
+    """Mostra o erro inteiro: um aviso de uma linha cortaria o que fazer."""
+    dialog = Adw.AlertDialog(heading=heading, body=message(error))
+    dialog.add_response("ok", "Entendi")
+    dialog.present(window)
+
+
 def number(n):
     return f"{n:,}".replace(",", ".")
 

@@ -5,7 +5,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
 
 from .. import browsers
 from ..session import Session
-from .common import Profile, background, message, number, switcher_bars
+from .common import Profile, background, explain, number, switcher_bars
 from .tree import Node, Tree
 
 ROOT_NAMES = {"bar": "Barra de favoritos", "other": "Outros favoritos", "mobile": "Favoritos do celular"}
@@ -144,7 +144,7 @@ class RoutePage(Gtk.Box):
 
         def failed(error):
             self.busy(False)
-            self.window.toast(message(error))
+            explain(self.window, "Não dá para ler estes perfis", error)
         background(lambda: Session(source.id, target.id), done, failed)
 
 
@@ -351,9 +351,7 @@ class ProgressPage(Adw.NavigationPage):
     def on_failed(self, error):
         self.window.busy = False
         self.window.nav.pop()
-        dialog = Adw.AlertDialog(heading="A mudança não aconteceu", body=message(error))
-        dialog.add_response("ok", "Entendi")
-        dialog.present(self.window)
+        explain(self.window, "A mudança não aconteceu", error)
 
 
 class DonePage(Adw.NavigationPage):
