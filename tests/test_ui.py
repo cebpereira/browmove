@@ -5,6 +5,7 @@ import unittest
 from tests.test_browmove import Base
 
 try:
+    from browmove import backups
     from browmove.ui import app, faces, move, tree
     from browmove.session import Session
     from gi.repository import Adw, GLib, Gtk
@@ -67,6 +68,21 @@ class Interface(Base):
         dialog = self.window.get_visible_dialog()
         self.assertIn("favoritos do Chromium", dialog.get_body())
         self.assertIn("Atualize o Browmove", dialog.get_body())
+
+    def test_restore_from_the_backups_page(self):
+        before = (self.dst / "History").read_bytes()
+        session = Session("vivaldi:Default", "chromium:Default")
+        session.migrate([], [p for _, group in session.sites() for p in group])
+        self.assertNotEqual((self.dst / "History").read_bytes(), before)
+        self.window.on_backups()
+        page = self.window.nav.get_visible_page()
+        self.assertEqual([b.get_sensitive() for b in page.buttons], [True])
+        page.start(backups.list_backups()[0])
+        limit = GLib.get_monotonic_time() + 5_000_000
+        while self.window.busy and GLib.get_monotonic_time() < limit:
+            GLib.MainContext.default().iteration(False)
+        self.assertEqual((self.dst / "History").read_bytes(), before)
+        self.assertEqual(len(page.buttons), 2)
 
     def test_letters_become_a_valid_picture(self):
         from browmove.avatar import check_png
