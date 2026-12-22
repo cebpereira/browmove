@@ -12,7 +12,6 @@ import sqlite3
 import tempfile
 import time
 import uuid
-from datetime import datetime
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -218,16 +217,6 @@ def visit_index(pages):
 
 
 # ---------- gravação ----------
-
-def backup(profile, label):
-    base = Path(os.environ.get("BROWMOVE_BACKUP_HOME") or Path.home() / ".local/share/browmove/backups")
-    folder = base / f"{datetime.now():%Y-%m-%d_%H-%M-%S-%f}_{label}"
-    folder.mkdir(parents=True, mode=0o700)
-    for name in ("Bookmarks", "Bookmarks.bak", "History", "History-journal", "History-wal"):
-        if (profile / name).exists():
-            shutil.copy2(profile / name, folder / name)
-    return folder
-
 
 def prepare_bookmarks(profile, tree, selected, progress):
     """Mescla numa cópia ao lado do original e devolve (temporário, adicionados)."""

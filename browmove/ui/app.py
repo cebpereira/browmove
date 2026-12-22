@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
@@ -7,9 +6,9 @@ from .. import __version__, browsers
 from .common import load_profiles, switcher_bars
 from .faces import COLORS, FacesPage
 from .move import ChoosePage, RoutePage
+from .restore import BackupsPage
 
 APP_ID = "io.github.cebpereira.Browmove"
-BACKUPS = Path(os.environ.get("BROWMOVE_BACKUP_HOME") or Path.home() / ".local/share/browmove/backups")
 
 
 class Window(Adw.ApplicationWindow):
@@ -24,7 +23,7 @@ class Window(Adw.ApplicationWindow):
         self.stack.add_titled_with_icon(self.faces, "faces", "Fotos de perfil", "avatar-default-symbolic")
 
         menu = Gio.Menu()
-        menu.append("Abrir pasta de backups", "win.backups")
+        menu.append("Backups", "win.backups")
         menu.append("Sobre o Browmove", "win.about")
         header, self.switcher = switcher_bars(self.stack, "Browmove")
         header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu", primary=True))
@@ -80,6 +79,8 @@ class Window(Adw.ApplicationWindow):
         if isinstance(page, ChoosePage):
             page.target = next((p for p in profiles if p.id == page.target.id), page.target)
             page.refresh()
+        elif isinstance(page, BackupsPage):
+            page.refresh()
 
     def poll(self):
         """Percebe navegadores abrindo e fechando."""
@@ -93,6 +94,7 @@ class Window(Adw.ApplicationWindow):
         self.nav.replace([self.nav.find_page("home"), page])
 
     def toast(self, text):
+        self.toasts.dismiss_all()  # o aviso novo não espera o anterior sair
         self.toasts.add_toast(Adw.Toast(title=GLib.markup_escape_text(text), timeout=5))
 
     def open_folder(self, path):
@@ -104,10 +106,8 @@ class Window(Adw.ApplicationWindow):
         Gtk.FileLauncher(file=Gio.File.new_for_path(str(path))).launch(self, None, opened)
 
     def on_backups(self, *_):
-        if BACKUPS.exists():
-            self.open_folder(BACKUPS)
-        else:
-            self.toast("Ainda não há backups. O primeiro é criado na primeira mudança.")
+        if not self.busy and not isinstance(self.nav.get_visible_page(), BackupsPage):
+            self.nav.push(BackupsPage(self))
 
     def on_about(self, *_):
         Adw.AboutDialog(application_name="Browmove", application_icon=APP_ID, version=__version__, developer_name="Carlos Elandro",
@@ -117,7 +117,7 @@ class Window(Adw.ApplicationWindow):
 
     def on_close(self, _):
         if self.busy:
-            self.toast("Espere a mudança terminar para fechar.")
+            self.toast("Espere terminar para fechar.")
         return self.busy
 
 

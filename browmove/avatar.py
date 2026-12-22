@@ -2,17 +2,17 @@
 import argparse
 import json
 import os
-import shutil
 import struct
 import subprocess
 import sys
-from datetime import datetime
 from pathlib import Path
 
+from . import backups
 from .browsers import list_browsers, resolve, running
 
 GOOGLE = "Google Profile Picture.png"  # nome que o Chromium espera
 VIVALDI = "browmove-avatar.png"           # o Vivaldi aceita qualquer caminho
+SETTINGS = ("use_gaia_picture", "gaia_picture_file_name", "is_using_default_avatar")
 
 
 def check_png(data):
@@ -53,39 +53,42 @@ def current(key, state, profile):
     return path if _entry(state, profile).get("use_gaia_picture") and path.is_file() else None
 
 
-def set_avatar(profile_id, png=None):
-    """Grava a foto (bytes PNG) ou, sem ela, volta ao ícone do navegador. Devolve o backup."""
+def _settings(key, state, profile):
+    """O que o navegador guarda sobre a foto: o caminho, no Vivaldi, ou as chaves do perfil."""
+    if key == "vivaldi":
+        return next((i.get("image_path") for i in _vivaldi_images(state) if i.get("profile_path") == str(profile)), None)
+    return {k: v for k, v in _entry(state, profile).items() if k in SETTINGS}
+
+
+def _apply(key, state, profile, settings):
+    if key == "vivaldi":
+        images = [i for i in _vivaldi_images(state) if i.get("profile_path") != str(profile)]
+        if settings:
+            images.append({"profile_path": str(profile), "image_path": settings})
+        state.setdefault("vivaldi", {})["profile_image_path"] = images
+        return
+    entry = state["profile"]["info_cache"].setdefault(profile.name, {})
+    for name in SETTINGS:
+        entry.pop(name, None)
+    entry.update(settings or {})
+
+
+def _write(profile_id, reason, png, choose):
+    """Troca a foto e os ajustes dela. `choose(settings, picture)` recebe os atuais e devolve os novos."""
     browser, root, profile = resolve(profile_id)
+    key = browser["key"]
 
     def must_be_closed():
         if running(root):
             raise ValueError(f"Feche o {browser['label']} e tente de novo. Nada foi alterado.")
     must_be_closed()
-    if png is not None:
-        check_png(png)
-    state, vivaldi = _state(root), browser["key"] == "vivaldi"
-    if not vivaldi and managed(state, profile):
+    state = _state(root)
+    if key != "vivaldi" and managed(state, profile):
         raise ValueError("Este perfil usa uma conta Google, que controla a foto.")
-    picture = profile / (VIVALDI if vivaldi else GOOGLE)
-
-    if vivaldi:
-        images = [i for i in _vivaldi_images(state) if i.get("profile_path") != str(profile)]
-        if png is not None:
-            images.append({"profile_path": str(profile), "image_path": str(picture)})
-        state.setdefault("vivaldi", {})["profile_image_path"] = images
-    else:
-        entry = state["profile"]["info_cache"].setdefault(profile.name, {})
-        if png is not None:
-            entry.update(use_gaia_picture=True, gaia_picture_file_name=GOOGLE, is_using_default_avatar=False)
-        else:
-            entry.update(use_gaia_picture=False, gaia_picture_file_name="")
-
-    base = Path(os.environ.get("BROWMOVE_BACKUP_HOME") or Path.home() / ".local/share/browmove/backups")
-    saved = base / f"{datetime.now():%Y-%m-%d_%H-%M-%S-%f}_{browser['key']}_foto_{profile.name.replace(' ', '-')}"
-    saved.mkdir(parents=True, mode=0o700)
-    for path in (root / "Local State", picture):
-        if path.exists():
-            shutil.copy2(path, saved / path.name)
+    picture = profile / (VIVALDI if key == "vivaldi" else GOOGLE)
+    settings = _settings(key, state, profile)
+    saved = backups.create(browser, profile_id, reason, "picture", [root / "Local State", picture], settings)
+    _apply(key, state, profile, choose(settings, picture))
 
     temps = [(root / "Local State.browmove", root / "Local State", json.dumps(state, ensure_ascii=False).encode())]
     if png is not None:
@@ -103,6 +106,27 @@ def set_avatar(profile_id, png=None):
     if png is None:
         picture.unlink(missing_ok=True)
     return saved
+
+
+def set_avatar(profile_id, png=None):
+    """Grava a foto (bytes PNG) ou, sem ela, volta ao ícone do navegador. Devolve o backup."""
+    if png is not None:
+        check_png(png)
+
+    def choose(settings, picture):
+        if picture.name == VIVALDI:
+            return str(picture) if png is not None else None
+        if png is not None:
+            return {**settings, "use_gaia_picture": True, "gaia_picture_file_name": GOOGLE, "is_using_default_avatar": False}
+        return {**settings, "use_gaia_picture": False, "gaia_picture_file_name": ""}
+    return _write(profile_id, "picture", png, choose)
+
+
+def restore(backup):
+    """Volta a foto de um backup. O resto do Local State fica como está."""
+    name = VIVALDI if backup.profile.startswith("vivaldi:") else GOOGLE
+    png = (backup.folder / name).read_bytes() if name in backup.files else None
+    return _write(backup.profile, "restore", png, lambda *_: backup.picture)
 
 
 def overview():
