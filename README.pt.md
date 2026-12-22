@@ -14,9 +14,11 @@ Leva favoritos e histórico entre perfis de Vivaldi, Brave, Chrome e Chromium, e
 
 | Distribuição | Como |
 |---|---|
-| Arch | `yay -S browmove`, ou outro assistente do AUR |
+| Arch | Baixe o `.pkg.tar.zst` da [última versão](https://github.com/cebpereira/browmove/releases/latest) e rode `sudo pacman -U ./browmove-*.pkg.tar.zst` |
 | Debian 13, Ubuntu 25.04 ou mais novo | Baixe o `.deb` da [última versão](https://github.com/cebpereira/browmove/releases/latest) e rode `sudo apt install ./browmove_*_all.deb` |
 | Fedora 42 ou mais novo | Baixe o `.rpm` da [última versão](https://github.com/cebpereira/browmove/releases/latest) e rode `sudo dnf install ./browmove-*.noarch.rpm` |
+
+Para atualizar, baixe e instale a versão nova do mesmo jeito. O Browmove ainda não está no AUR, que no momento não aceita contas novas.
 
 O Browmove precisa da libadwaita 1.7 ou mais nova, então não roda no Ubuntu 24.04. Para instalar pelo código-fonte, veja [CONTRIBUTING.pt.md](CONTRIBUTING.pt.md).
 
