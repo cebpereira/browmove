@@ -12,7 +12,9 @@ from browmove.session import MigrationError, Session
 
 SCHEMA = """
 CREATE TABLE urls(id INTEGER PRIMARY KEY AUTOINCREMENT,url LONGVARCHAR,title LONGVARCHAR,visit_count INTEGER DEFAULT 0 NOT NULL,typed_count INTEGER DEFAULT 0 NOT NULL,last_visit_time INTEGER NOT NULL,hidden INTEGER DEFAULT 0 NOT NULL);
-CREATE TABLE visits(id INTEGER PRIMARY KEY AUTOINCREMENT,url INTEGER NOT NULL,visit_time INTEGER NOT NULL,from_visit INTEGER,transition INTEGER DEFAULT 0 NOT NULL,visit_duration INTEGER DEFAULT 0 NOT NULL,consider_for_ntp_most_visited BOOLEAN DEFAULT FALSE NOT NULL,future INTEGER NOT NULL);
+CREATE TABLE visits(id INTEGER PRIMARY KEY AUTOINCREMENT,url INTEGER NOT NULL,visit_time INTEGER NOT NULL,from_visit INTEGER,transition INTEGER DEFAULT 0 NOT NULL,visit_duration INTEGER DEFAULT 0 NOT NULL,consider_for_ntp_most_visited BOOLEAN DEFAULT FALSE NOT NULL,future TEXT);
+CREATE TABLE meta(key LONGVARCHAR NOT NULL UNIQUE PRIMARY KEY, value LONGVARCHAR);
+INSERT INTO meta VALUES ('version', '70'), ('last_compatible_version', '16');
 """
 NOW = int(time.time()) * 1_000_000
 
@@ -56,7 +58,7 @@ class Base(unittest.TestCase):
         for n, (address, days, origin) in enumerate(rows, 1):
             when = NOW + c.EPOCH - days * 86_400_000_000
             db.execute("INSERT INTO urls VALUES (?,?,?,1,0,?,0)", (n, address, "", when))
-            db.execute("INSERT INTO visits VALUES (?,?,?,?,1,0,1,0)", (n, n, when, origin))
+            db.execute("INSERT INTO visits VALUES (?,?,?,?,1,0,1,NULL)", (n, n, when, origin))
         db.commit()
         db.close()
 
@@ -118,6 +120,71 @@ class Migration(Base):
         with self.assertRaisesRegex(MigrationError, "Feche"):
             session.migrate(self.keys(session), [])
         self.assertEqual(before, (self.dst / "History").read_bytes())
+
+    def refused(self, label, action=None):
+        before = {p.name: p.read_bytes() for p in self.dst.iterdir()}
+        with self.assertRaisesRegex(MigrationError, f"{label}.*Nada foi alterado"):
+            (action or self.session)()
+        self.assertEqual(before, {p.name: p.read_bytes() for p in self.dst.iterdir()})
+
+    def alter(self, profile, *statements):
+        db = sqlite3.connect(profile / "History")
+        for statement in statements:
+            db.execute(statement)
+        db.commit()
+        db.close()
+
+    def test_refuses_unknown_history(self):
+        changes = {
+            "versão incompatível": "UPDATE meta SET value = '71' WHERE key = 'last_compatible_version'",
+            "sem versão": "DELETE FROM meta",
+            "sem coluna usada": "ALTER TABLE visits RENAME COLUMN visit_time TO happened_at",
+            "sem tabela": "DROP TABLE visits",
+        }
+        original = {p: (p / "History").read_bytes() for p in (self.src, self.dst)}
+        for name, statement in changes.items():
+            for profile, label in ((self.src, "Vivaldi"), (self.dst, "Chromium")):
+                with self.subTest(name, browser=label):
+                    self.alter(profile, statement)
+                    self.refused(f"histórico do {label}")
+                    (profile / "History").write_bytes(original[profile])
+
+    def test_refuses_new_mandatory_column(self):
+        self.alter(self.dst, "ALTER TABLE visits RENAME TO old",
+                   "CREATE TABLE visits(id INTEGER PRIMARY KEY, url INTEGER NOT NULL, visit_time INTEGER NOT NULL,"
+                   " from_visit INTEGER, transition INTEGER DEFAULT 0, visit_duration INTEGER DEFAULT 0, extra INTEGER NOT NULL)")
+        self.refused("histórico do Chromium")
+
+    def test_newer_compatible_history_is_accepted(self):
+        self.alter(self.dst, "UPDATE meta SET value = '75' WHERE key = 'version'", "ALTER TABLE urls ADD COLUMN extra TEXT")
+        session = self.session()
+        self.assertEqual(session.migrate(self.keys(session), self.pages(session, 90)).visits, 2)
+
+    def test_binary_value_in_meta_is_accepted(self):
+        for profile in (self.src, self.dst):
+            self.alter(profile, "INSERT INTO meta VALUES ('other', CAST(x'0a0a08ffba' AS TEXT))")
+        session = self.session()
+        self.assertEqual(session.migrate(self.keys(session), self.pages(session, 90)).visits, 2)
+
+    def test_refuses_unknown_bookmarks(self):
+        good = json.loads((self.src / "Bookmarks").read_text())
+        for name, text in {
+            "versão": json.dumps({**good, "version": 2}),
+            "sem raízes": json.dumps({"version": 1}),
+            "tipo novo": json.dumps(good).replace('"type": "url"', '"type": "note"'),
+            "não é JSON": "cifrado",
+        }.items():
+            for profile, label in ((self.src, "Vivaldi"), (self.dst, "Chromium")):
+                with self.subTest(name, browser=label):
+                    (profile / "Bookmarks").write_text(text)
+                    self.refused(f"favoritos do {label}")
+                    (self.src / "Bookmarks").write_text(json.dumps(good))
+                    (self.dst / "Bookmarks").unlink(missing_ok=True)
+
+    def test_refuses_format_that_changes_midway(self):
+        session = self.session()
+        self.alter(self.dst, "UPDATE meta SET value = '71' WHERE key = 'last_compatible_version'")
+        self.refused("histórico do Chromium", lambda: session.migrate(self.keys(session), self.pages(session)))
 
     def test_unknown_profile(self):
         with self.assertRaises(ValueError):
