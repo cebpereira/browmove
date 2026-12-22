@@ -14,9 +14,11 @@ It is a native Linux application, made with GTK 4 and libadwaita. Everything hap
 
 | Distribution | How |
 |---|---|
-| Arch | `yay -S browmove`, or another AUR helper |
+| Arch | Download the `.pkg.tar.zst` from the [latest release](https://github.com/cebpereira/browmove/releases/latest) and run `sudo pacman -U ./browmove-*.pkg.tar.zst` |
 | Debian 13, Ubuntu 25.04 or newer | Download the `.deb` from the [latest release](https://github.com/cebpereira/browmove/releases/latest) and run `sudo apt install ./browmove_*_all.deb` |
 | Fedora 42 or newer | Download the `.rpm` from the [latest release](https://github.com/cebpereira/browmove/releases/latest) and run `sudo dnf install ./browmove-*.noarch.rpm` |
+
+To update, download and install the new version the same way. Browmove is not in the AUR yet, because the AUR is not accepting new accounts for now.
 
 Browmove needs libadwaita 1.7 or newer, so it does not run on Ubuntu 24.04. To install from the source code, see [CONTRIBUTING.md](CONTRIBUTING.md).
 

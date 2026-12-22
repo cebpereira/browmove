@@ -72,6 +72,10 @@ jobs:
           path: dist
       - uses: actions/download-artifact@v8
         with:
+          name: arch-package
+          path: dist
+      - uses: actions/download-artifact@v8
+        with:
           name: notes
       - name: Create the tag and the GitHub release
         env:
@@ -79,9 +83,9 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: v${{ needs.version.outputs.version }}
         run: |
-          (cd dist && sha256sum -- *.deb *.rpm > SHA256SUMS)
+          (cd dist && sha256sum -- *.deb *.rpm *.pkg.tar.zst > SHA256SUMS)
           gh release create "$TAG" --target "$GITHUB_SHA" --title "$TAG" --notes-file notes.md \
-            dist/*.deb dist/*.rpm dist/SHA256SUMS
+            dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/SHA256SUMS
           echo "Released $TAG" >> "$GITHUB_STEP_SUMMARY"
 
   aur:

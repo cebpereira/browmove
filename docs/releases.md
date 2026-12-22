@@ -13,7 +13,7 @@ Commits e títulos de PR seguem Conventional Commits, em inglês: `type(scope): 
 
 1. Abra um PR de `develop` para `main` com o título `release: vX.Y.Z`. O check **Release preview** mostra a versão e as notas. No corpo, repita `Closes #N` de cada issue incluída.
 2. Faça o merge com **Create a merge commit**.
-3. O workflow **Release** testa, monta os pacotes, instala cada um no Debian, no Fedora e no Arch, cria a tag, publica a release e atualiza o AUR. Se algo falhar antes da publicação, nada sai.
+3. O workflow **Release** testa, monta os pacotes, instala cada um no Debian, no Fedora e no Arch, cria a tag, publica a release com os três pacotes e, se estiver ligado, atualiza o AUR. Se algo falhar antes da publicação, nada sai.
 
 A versão vem dos commits desde a última tag:
 
@@ -28,6 +28,8 @@ Um rodapé `Release-As: 1.0.0` em um commit define a versão. A primeira é a v0
 ## Ligar o AUR
 
 Só funciona com o repositório público, porque o pacote baixa o código do GitHub.
+
+Em dezembro de 2026, o AUR estava com o cadastro de contas novas fechado. Até reabrir, quem usa Arch instala o `.pkg.tar.zst` da release. Avisos: lista aur-general e notícias do Arch. Depois de ligar, troque a instrução do Arch no README, nos dois idiomas.
 
 1. Crie a conta em https://aur.archlinux.org e uma chave só para isso: `ssh-keygen -t ed25519 -f aur -N ''`.
 2. Cole `aur.pub` no perfil do AUR.

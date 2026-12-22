@@ -115,5 +115,10 @@ jobs:
           cp "dist/browmove-$VERSION.tar.gz" /home/builder/pkg/
           chown -R builder /home/builder/pkg
           pacman -Syu --noconfirm
-          su builder -c 'cd ~/pkg && makepkg --syncdeps --install --noconfirm'
+          su builder -c 'cd ~/pkg && PACKAGER="Carlos Elandro <c.elandro.bp@gmail.com>" makepkg --syncdeps --install --noconfirm'
       - run: test "$(browmove --version)" = "Browmove $VERSION"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: arch-package
+          path: /home/builder/pkg/browmove-${{ env.VERSION }}-1-any.pkg.tar.zst
+          if-no-files-found: error
