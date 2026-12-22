@@ -118,13 +118,13 @@ class Migration(Base):
         (self.dst.parent / "SingletonLock").symlink_to(f"{socket.gethostname()}-{os.getpid()}")
         before = (self.dst / "History").read_bytes()
         session = self.session()
-        with self.assertRaisesRegex(MigrationError, "Feche"):
+        with self.assertRaisesRegex(MigrationError, "Close"):
             session.migrate(self.keys(session), [])
         self.assertEqual(before, (self.dst / "History").read_bytes())
 
     def refused(self, label, action=None):
         before = {p.name: p.read_bytes() for p in self.dst.iterdir()}
-        with self.assertRaisesRegex(MigrationError, f"{label}.*Nada foi alterado"):
+        with self.assertRaisesRegex(MigrationError, f"{label}.*Nothing was changed"):
             (action or self.session)()
         self.assertEqual(before, {p.name: p.read_bytes() for p in self.dst.iterdir()})
 
@@ -147,14 +147,14 @@ class Migration(Base):
             for profile, label in ((self.src, "Vivaldi"), (self.dst, "Chromium")):
                 with self.subTest(name, browser=label):
                     self.alter(profile, statement)
-                    self.refused(f"histórico do {label}")
+                    self.refused(f"{label} history")
                     (profile / "History").write_bytes(original[profile])
 
     def test_refuses_new_mandatory_column(self):
         self.alter(self.dst, "ALTER TABLE visits RENAME TO old",
                    "CREATE TABLE visits(id INTEGER PRIMARY KEY, url INTEGER NOT NULL, visit_time INTEGER NOT NULL,"
                    " from_visit INTEGER, transition INTEGER DEFAULT 0, visit_duration INTEGER DEFAULT 0, extra INTEGER NOT NULL)")
-        self.refused("histórico do Chromium")
+        self.refused("Chromium history")
 
     def test_newer_compatible_history_is_accepted(self):
         self.alter(self.dst, "UPDATE meta SET value = '75' WHERE key = 'version'", "ALTER TABLE urls ADD COLUMN extra TEXT")
@@ -178,14 +178,14 @@ class Migration(Base):
             for profile, label in ((self.src, "Vivaldi"), (self.dst, "Chromium")):
                 with self.subTest(name, browser=label):
                     (profile / "Bookmarks").write_text(text)
-                    self.refused(f"favoritos do {label}")
+                    self.refused(f"{label} bookmarks")
                     (self.src / "Bookmarks").write_text(json.dumps(good))
                     (self.dst / "Bookmarks").unlink(missing_ok=True)
 
     def test_refuses_format_that_changes_midway(self):
         session = self.session()
         self.alter(self.dst, "UPDATE meta SET value = '71' WHERE key = 'last_compatible_version'")
-        self.refused("histórico do Chromium", lambda: session.migrate(self.keys(session), self.pages(session)))
+        self.refused("Chromium history", lambda: session.migrate(self.keys(session), self.pages(session)))
 
     def test_unknown_profile(self):
         with self.assertRaises(ValueError):
@@ -239,14 +239,14 @@ class Restore(Base):
         self.migrate()
         after, backup = self.data(), backups.list_backups()[0]
         self.lock(True)
-        with self.assertRaisesRegex(MigrationError, "Feche o Chromium"):
+        with self.assertRaisesRegex(MigrationError, "Close Chromium"):
             restore(backup)
         self.lock(False)
         (backup.folder / "History").unlink()
-        with self.assertRaisesRegex(MigrationError, "incompleto"):
+        with self.assertRaisesRegex(MigrationError, "incomplete"):
             restore(backup)
         backup.files = ["../fora"]
-        with self.assertRaisesRegex(MigrationError, "incompleto"):
+        with self.assertRaisesRegex(MigrationError, "incomplete"):
             restore(backup)
         self.assertEqual(self.data(), after)
         self.assertEqual(len(backups.list_backups()), 1)
@@ -319,7 +319,7 @@ class Avatar(Base):
         with self.assertRaisesRegex(ValueError, "PNG"):
             avatar.set_avatar("chromium:Default", b"GIF89a")
         (state.parent / "SingletonLock").symlink_to(f"{socket.gethostname()}-{os.getpid()}")
-        with self.assertRaisesRegex(ValueError, "Feche"):
+        with self.assertRaisesRegex(ValueError, "Close"):
             avatar.set_avatar("chromium:Default", self.PNG)
         self.assertEqual(state.read_bytes(), before)
 

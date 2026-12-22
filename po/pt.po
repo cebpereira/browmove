@@ -1,0 +1,646 @@
+# Tradução do Browmove para o português.
+msgid ""
+msgstr ""
+"Project-Id-Version: Browmove\n"
+"Report-Msgid-Bugs-To: https://github.com/cebpereira/browmove/issues\n"
+"POT-Creation-Date: 2026-12-22 13:41-0300\n"
+"Language: pt\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: browmove/avatar.py
+msgid "The picture must be a PNG of up to 4 MB."
+msgstr "A foto precisa ser um PNG de até 4 MB."
+
+#: browmove/avatar.py
+msgid "The picture must be square, from 16 to 1024 pixels."
+msgstr "A foto precisa ser quadrada, de 16 a 1024 pixels."
+
+#: browmove/avatar.py browmove/restore.py browmove/session.py
+#, python-brace-format
+msgid "Close {browser} and try again. Nothing was changed."
+msgstr "Feche o {browser} e tente de novo. Nada foi alterado."
+
+#: browmove/avatar.py
+msgid "This profile uses a Google account, which controls the picture."
+msgstr "Este perfil usa uma conta Google, que controla a foto."
+
+#: browmove/avatar.py
+msgid "Sets the picture of a profile."
+msgstr "Define a foto de um perfil."
+
+#: browmove/avatar.py
+msgid "such as brave:Default; leave it out to list the profiles"
+msgstr "como brave:Default; sem nada, lista os perfis"
+
+#: browmove/avatar.py
+msgid "go back to the browser icon"
+msgstr "volta ao ícone do navegador"
+
+#: browmove/avatar.py
+msgid "give an image or --remove"
+msgstr "informe uma imagem ou --remover"
+
+#: browmove/avatar.py
+#, python-brace-format
+msgid "Error: {error}"
+msgstr "Erro: {error}"
+
+#: browmove/avatar.py
+msgid "Done. Open the browser to see it."
+msgstr "Pronto. Abra o navegador para ver."
+
+#: browmove/browsers.py
+#, python-brace-format
+msgid "Profile not found: {profile}"
+msgstr "Perfil não encontrado: {profile}"
+
+#: browmove/chromium.py
+msgid "local files"
+msgstr "arquivos locais"
+
+#: browmove/chromium.py
+msgid "other"
+msgstr "outros"
+
+#: browmove/chromium.py
+msgid ""
+"The history changed while it was being read. Close the source browser and "
+"try again."
+msgstr ""
+"O histórico mudou durante a leitura. Feche o navegador de origem e tente de "
+"novo."
+
+#: browmove/chromium.py
+msgid ""
+"The destination profile has no history yet. Open it once, close it and try "
+"again."
+msgstr ""
+"O perfil de destino ainda não tem histórico. Abra-o uma vez, feche e tente "
+"de novo."
+
+#: browmove/chromium.py
+msgid "The new history did not pass the check. Nothing was changed."
+msgstr "O histórico gerado não passou na verificação. Nada foi alterado."
+
+#. Tradutores: separador de milhar do idioma, como em 1,234.
+#: browmove/i18n.py
+msgid ","
+msgstr "."
+
+#. Tradutores: formato de data do strftime.
+#: browmove/i18n.py
+msgid "%d %b %Y"
+msgstr "%d/%m/%Y"
+
+#. Tradutores: formato de data e hora do strftime.
+#: browmove/i18n.py
+msgid "%d %b %Y at %H:%M"
+msgstr "%d/%m/%Y às %H:%M"
+
+#: browmove/i18n.py
+#, python-brace-format
+msgid "{n} bookmark"
+msgid_plural "{n} bookmarks"
+msgstr[0] "{n} favorito"
+msgstr[1] "{n} favoritos"
+
+#: browmove/i18n.py
+#, python-brace-format
+msgid "{n} visit"
+msgid_plural "{n} visits"
+msgstr[0] "{n} visita"
+msgstr[1] "{n} visitas"
+
+#: browmove/restore.py
+msgid "This backup is incomplete. Nothing was changed."
+msgstr "Este backup está incompleto. Nada foi alterado."
+
+#: browmove/session.py
+#, python-brace-format
+msgid ""
+"This version of Browmove does not know the format of the {browser} history "
+"yet. Nothing was changed. Update Browmove and try again."
+msgstr ""
+"Esta versão do Browmove ainda não conhece o formato do histórico do "
+"{browser}. Nada foi alterado. Atualize o Browmove e tente de novo."
+
+#: browmove/session.py
+#, python-brace-format
+msgid ""
+"This version of Browmove does not know the format of the {browser} bookmarks "
+"yet. Nothing was changed. Update Browmove and try again."
+msgstr ""
+"Esta versão do Browmove ainda não conhece o formato dos favoritos do "
+"{browser}. Nada foi alterado. Atualize o Browmove e tente de novo."
+
+#: browmove/session.py
+msgid "The source and the destination are the same profile."
+msgstr "Origem e destino são o mesmo perfil."
+
+#: browmove/session.py
+#, python-brace-format
+msgid "Open {browser} once in this profile, close it and try again."
+msgstr "Abra o {browser} uma vez nesse perfil, feche e tente de novo."
+
+#: browmove/session.py
+msgid "Nothing is selected to move."
+msgstr "Nada selecionado para migrar."
+
+#: browmove/session.py
+msgid "Saving a copy of the destination"
+msgstr "Salvando uma cópia do destino"
+
+#: browmove/session.py
+msgid "Moving the bookmarks"
+msgstr "Levando os favoritos"
+
+#: browmove/session.py
+msgid "Moving the history"
+msgstr "Levando o histórico"
+
+#: browmove/session.py
+msgid "Writing to the destination"
+msgstr "Gravando no destino"
+
+#: browmove/ui/app.py
+msgid "Move"
+msgstr "Mudança"
+
+#: browmove/ui/app.py
+msgid "Profile pictures"
+msgstr "Fotos de perfil"
+
+#: browmove/ui/app.py browmove/ui/restore.py
+msgid "Backups"
+msgstr "Backups"
+
+#: browmove/ui/app.py
+msgid "About Browmove"
+msgstr "Sobre o Browmove"
+
+#: browmove/ui/app.py
+msgid "Menu"
+msgstr "Menu"
+
+#: browmove/ui/app.py
+msgid "No pair of profiles found"
+msgstr "Nenhum par de perfis encontrado"
+
+#: browmove/ui/app.py
+msgid ""
+"Install the destination browser, open it once and close it. It shows up here "
+"by itself."
+msgstr ""
+"Instale o navegador de destino, abra-o uma vez e feche. Ele aparece aqui "
+"sozinho."
+
+#: browmove/ui/app.py
+#, python-brace-format
+msgid "Could not open {path}"
+msgstr "Não consegui abrir {path}"
+
+#: browmove/ui/app.py
+msgid "Moves bookmarks and history from one browser to another."
+msgstr "Leva favoritos e histórico de um navegador para outro."
+
+#: browmove/ui/app.py
+msgid "Wait until it finishes to close."
+msgstr "Espere terminar para fechar."
+
+#: browmove/ui/common.py
+msgid "Got it"
+msgstr "Entendi"
+
+#: browmove/ui/faces.py
+msgid "Blue"
+msgstr "Azul"
+
+#: browmove/ui/faces.py
+msgid "Green"
+msgstr "Verde"
+
+#: browmove/ui/faces.py
+msgid "Orange"
+msgstr "Laranja"
+
+#: browmove/ui/faces.py
+msgid "Yellow"
+msgstr "Amarelo"
+
+#: browmove/ui/faces.py
+msgid "Gray"
+msgstr "Cinza"
+
+#: browmove/ui/faces.py
+msgid "Pink"
+msgstr "Rosa"
+
+#: browmove/ui/faces.py
+msgid "Purple"
+msgstr "Roxo"
+
+#: browmove/ui/faces.py
+msgid "Red"
+msgstr "Vermelho"
+
+#: browmove/ui/faces.py
+msgid "Could not convert this image."
+msgstr "Não consegui converter essa imagem."
+
+#: browmove/ui/faces.py
+msgid "Profile picture"
+msgstr "Foto de perfil"
+
+#: browmove/ui/faces.py
+msgid "Approximate size in the browser toolbar"
+msgstr "Tamanho aproximado na barra do navegador"
+
+#: browmove/ui/faces.py
+msgid "Letters"
+msgstr "Letras"
+
+#: browmove/ui/faces.py
+msgid "Another color"
+msgstr "Outra cor"
+
+#: browmove/ui/faces.py
+msgid "Choose image"
+msgstr "Escolher imagem"
+
+#: browmove/ui/faces.py
+msgid "Or drag an image here. It is cropped at the center."
+msgstr "Ou arraste uma imagem para cá. Ela é cortada no centro."
+
+#: browmove/ui/faces.py
+msgid "Go back to the browser icon"
+msgstr "Voltar ao ícone do navegador"
+
+#: browmove/ui/faces.py browmove/ui/restore.py
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: browmove/ui/faces.py
+msgid "Use picture"
+msgstr "Usar foto"
+
+#: browmove/ui/faces.py
+msgid "Could not open this image. Use PNG, JPG or WebP."
+msgstr "Não consegui abrir essa imagem. Use PNG, JPG ou WebP."
+
+#: browmove/ui/faces.py
+msgid "Images"
+msgstr "Imagens"
+
+#: browmove/ui/faces.py
+#, python-brace-format
+msgid "Picture saved. Open {browser} to see it."
+msgstr "Foto salva. Abra o {browser} para ver."
+
+#: browmove/ui/faces.py
+msgid "The profile is back to the browser icon."
+msgstr "O perfil voltou ao ícone do navegador."
+
+#: browmove/ui/faces.py
+msgid "Close it to change the pictures"
+msgstr "Feche para trocar as fotos"
+
+#: browmove/ui/faces.py
+msgid "The Google account controls this picture"
+msgstr "A conta Google controla esta foto"
+
+#: browmove/ui/move.py
+msgid "Bookmarks bar"
+msgstr "Barra de favoritos"
+
+#: browmove/ui/move.py
+msgid "Mobile bookmarks"
+msgstr "Favoritos do celular"
+
+#: browmove/ui/move.py
+msgid "Other bookmarks"
+msgstr "Outros favoritos"
+
+#: browmove/ui/move.py
+msgid "Everything"
+msgstr "Tudo"
+
+#: browmove/ui/move.py
+msgid "Last 30 days"
+msgstr "Últimos 30 dias"
+
+#: browmove/ui/move.py
+msgid "Last 7 days"
+msgstr "Últimos 7 dias"
+
+#: browmove/ui/move.py
+msgid "Last 90 days"
+msgstr "Últimos 90 dias"
+
+#: browmove/ui/move.py
+msgid "Last year"
+msgstr "Último ano"
+
+#: browmove/ui/move.py
+msgid "Move to another browser"
+msgstr "Mudança de navegador"
+
+#: browmove/ui/move.py
+msgid "Take bookmarks and history from one profile to another."
+msgstr "Leve favoritos e histórico de um perfil para outro."
+
+#: browmove/ui/move.py
+msgid "From"
+msgstr "Sai de"
+
+#: browmove/ui/move.py
+msgid "To"
+msgstr "Vai para"
+
+#: browmove/ui/move.py
+msgid "Swap source and destination"
+msgstr "Inverter origem e destino"
+
+#: browmove/ui/move.py
+msgid "Choose what to take"
+msgstr "Escolher o que levar"
+
+#: browmove/ui/move.py
+msgid "Nothing changes in this profile"
+msgstr "Nada muda neste perfil"
+
+#: browmove/ui/move.py
+msgid "Open, and that is fine: it is only read"
+msgstr "Aberto, sem problema: é só leitura"
+
+#: browmove/ui/move.py
+msgid "Choose a profile other than the source"
+msgstr "Escolha um perfil diferente da origem"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "Close {browser} before the move"
+msgstr "Feche o {browser} antes de migrar"
+
+#: browmove/ui/move.py
+msgid "Closed, ready to receive"
+msgstr "Fechado, pronto para receber"
+
+#: browmove/ui/move.py
+msgid "These profiles cannot be read"
+msgstr "Não dá para ler estes perfis"
+
+#: browmove/ui/move.py
+msgid "Untitled"
+msgstr "Sem nome"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "{on} of {available} visits"
+msgstr "{on} de {available} visitas"
+
+#: browmove/ui/move.py
+msgid "Select all"
+msgstr "Marcar todos"
+
+#: browmove/ui/move.py
+msgid "Select none"
+msgstr "Desmarcar todos"
+
+#: browmove/ui/move.py
+msgid "Nothing with this text"
+msgstr "Nada com esse texto"
+
+#: browmove/ui/move.py
+msgid "Passwords go in a CSV file"
+msgstr "Senhas vão por um arquivo CSV"
+
+#: browmove/ui/move.py
+msgid ""
+"Browmove does not read your passwords. The browsers export and import them."
+msgstr ""
+"O Browmove não lê suas senhas. Os próprios navegadores exportam e importam."
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "Export in {browser}"
+msgstr "Exporte no {browser}"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "In the {profile} profile, open {address}"
+msgstr "No perfil {profile}, abra {address}"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "Import in {browser}"
+msgstr "Importe no {browser}"
+
+#: browmove/ui/move.py
+msgid "Check a few passwords in the destination"
+msgstr "Confira algumas senhas no destino"
+
+#: browmove/ui/move.py
+msgid "Sign in to one or two sites to be sure"
+msgstr "Entre em um ou dois sites para ter certeza"
+
+#: browmove/ui/move.py
+msgid "Delete the CSV file and empty the trash"
+msgstr "Apague o arquivo CSV e esvazie a lixeira"
+
+#: browmove/ui/move.py
+msgid "It holds every password in plain text"
+msgstr "Ele guarda todas as senhas em texto puro"
+
+#: browmove/ui/move.py
+msgid "Copy address"
+msgstr "Copiar endereço"
+
+#: browmove/ui/move.py
+msgid "Address copied. Paste it in the browser's address bar."
+msgstr "Endereço copiado. Cole na barra do navegador."
+
+#: browmove/ui/move.py
+msgid "What goes in the move?"
+msgstr "O que vai na mudança?"
+
+#: browmove/ui/move.py
+msgid "Search bookmarks"
+msgstr "Buscar favorito"
+
+#: browmove/ui/move.py
+msgid "This profile has no bookmarks"
+msgstr "Este perfil não tem favoritos"
+
+#: browmove/ui/move.py
+msgid "History period"
+msgstr "Período do histórico"
+
+#: browmove/ui/move.py
+msgid "No visits in this period"
+msgstr "Nenhuma visita nesse período"
+
+#: browmove/ui/move.py
+msgid "Search sites or pages"
+msgstr "Buscar site ou página"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "{browser} deletes visits older than 90 days by itself"
+msgstr "O {browser} apaga sozinho visitas com mais de 90 dias"
+
+#: browmove/ui/move.py
+msgid "Bookmarks"
+msgstr "Favoritos"
+
+#: browmove/ui/move.py
+msgid "History"
+msgstr "Histórico"
+
+#: browmove/ui/move.py
+msgid "Passwords"
+msgstr "Senhas"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "Close {browser} to be able to move"
+msgstr "Feche o {browser} para poder migrar"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "From {source} ({source_browser}) to {target} ({target_browser})"
+msgstr "De {source} ({source_browser}) para {target} ({target_browser})"
+
+#: browmove/ui/move.py
+msgid "Move now"
+msgstr "Migrar"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "{bookmarks} and {visits}"
+msgstr "{bookmarks} e {visits}"
+
+#: browmove/ui/move.py
+msgid "Nothing selected"
+msgstr "Nada marcado"
+
+#: browmove/ui/move.py
+msgid "Moving"
+msgstr "Em mudança"
+
+#: browmove/ui/move.py
+msgid "Preparing"
+msgstr "Preparando"
+
+#: browmove/ui/move.py
+msgid "The move did not happen"
+msgstr "A mudança não aconteceu"
+
+#: browmove/ui/move.py
+msgid "Move finished"
+msgstr "Mudança concluída"
+
+#: browmove/ui/move.py
+#, python-brace-format
+msgid "{bookmarks} and {visits} are now in {profile}, in {browser}."
+msgstr "{bookmarks} e {visits} já estão em {profile}, no {browser}."
+
+#: browmove/ui/move.py
+msgid "Move another profile"
+msgstr "Levar outro perfil"
+
+#: browmove/ui/move.py
+msgid "See backups"
+msgstr "Ver backups"
+
+#: browmove/ui/restore.py
+msgid "Before the move"
+msgstr "Antes da mudança"
+
+#: browmove/ui/restore.py
+msgid "Before changing the picture"
+msgstr "Antes de trocar a foto"
+
+#: browmove/ui/restore.py
+msgid "Before restoring bookmarks and history"
+msgstr "Antes de restaurar favoritos e histórico"
+
+#: browmove/ui/restore.py
+msgid "Before restoring the picture"
+msgstr "Antes de restaurar a foto"
+
+#: browmove/ui/restore.py
+msgid "Open the backups folder"
+msgstr "Abrir pasta de backups"
+
+#: browmove/ui/restore.py
+msgid "No backups yet"
+msgstr "Ainda não há backups"
+
+#: browmove/ui/restore.py
+msgid ""
+"Browmove saves a copy of the profile before each change. It shows up here."
+msgstr ""
+"O Browmove salva uma cópia do perfil antes de cada alteração. Ela aparece "
+"aqui."
+
+#: browmove/ui/restore.py
+msgid "Restore"
+msgstr "Restaurar"
+
+#: browmove/ui/restore.py
+#, python-brace-format
+msgid "{browser}. This profile no longer exists."
+msgstr "{browser}. Este perfil não existe mais."
+
+#: browmove/ui/restore.py
+#, python-brace-format
+msgid "{browser}. Close the browser to restore."
+msgstr "{browser}. Feche o navegador para restaurar."
+
+#: browmove/ui/restore.py
+#, python-brace-format
+msgid ""
+"The bookmarks and the history go back to {date}. What was added or changed "
+"in this profile after that leaves it, but is kept in a new backup."
+msgstr ""
+"Os favoritos e o histórico voltam a ser os de {date}. O que entrou ou mudou "
+"neste perfil depois disso sai dele, mas fica guardado em um novo backup."
+
+#: browmove/ui/restore.py
+#, python-brace-format
+msgid ""
+"The picture goes back to {date}. The current one leaves the profile, but is "
+"kept in a new backup."
+msgstr ""
+"A foto volta a ser a de {date}. A atual sai do perfil, mas fica guardada em "
+"um novo backup."
+
+#: browmove/ui/restore.py
+#, python-brace-format
+msgid "Restore {name}, in {browser}?"
+msgstr "Restaurar {name}, no {browser}?"
+
+#: browmove/ui/restore.py
+#, python-brace-format
+msgid "{name} restored. Open {browser} to see it."
+msgstr "{name} restaurado. Abra o {browser} para ver."
+
+#: browmove/ui/restore.py
+msgid "The backup was not restored"
+msgstr "O backup não foi restaurado"
+
+#: browmove/ui/tree.py
+msgid "already there"
+msgstr "já está no destino"
+
+#: browmove/ui/tree.py
+msgid "everything is already there"
+msgstr "tudo já está no destino"
+
+#: browmove/ui/tree.py
+#, python-brace-format
+msgid "{on} of {available}"
+msgstr "{on} de {available}"

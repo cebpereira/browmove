@@ -9,6 +9,7 @@ from pathlib import Path
 
 from . import backups
 from .browsers import list_browsers, resolve, running
+from .i18n import tr
 
 GOOGLE = "Google Profile Picture.png"  # nome que o Chromium espera
 VIVALDI = "browmove-avatar.png"           # o Vivaldi aceita qualquer caminho
@@ -17,10 +18,10 @@ SETTINGS = ("use_gaia_picture", "gaia_picture_file_name", "is_using_default_avat
 
 def check_png(data):
     if len(data) > 4_000_000 or data[:8] != b"\x89PNG\r\n\x1a\n" or data[12:16] != b"IHDR":
-        raise ValueError("A foto precisa ser um PNG de até 4 MB.")
+        raise ValueError(tr("The picture must be a PNG of up to 4 MB."))
     width, height = struct.unpack(">II", data[16:24])
     if width != height or not 16 <= width <= 1024:
-        raise ValueError("A foto precisa ser quadrada, de 16 a 1024 pixels.")
+        raise ValueError(tr("The picture must be square, from 16 to 1024 pixels."))
 
 
 def _state(root):
@@ -80,11 +81,11 @@ def _write(profile_id, reason, png, choose):
 
     def must_be_closed():
         if running(root):
-            raise ValueError(f"Feche o {browser['label']} e tente de novo. Nada foi alterado.")
+            raise ValueError(tr("Close {browser} and try again. Nothing was changed.").format(browser=browser['label']))
     must_be_closed()
     state = _state(root)
     if key != "vivaldi" and managed(state, profile):
-        raise ValueError("Este perfil usa uma conta Google, que controla a foto.")
+        raise ValueError(tr("This profile uses a Google account, which controls the picture."))
     picture = profile / (VIVALDI if key == "vivaldi" else GOOGLE)
     settings = _settings(key, state, profile)
     saved = backups.create(browser, profile_id, reason, "picture", [root / "Local State", picture], settings)
@@ -153,23 +154,23 @@ def convert(image):
 
 
 def main():
-    parser = argparse.ArgumentParser(prog="browmove.avatar", description="Define a foto de um perfil.")
-    parser.add_argument("perfil", nargs="?", help='por exemplo "brave:Profile 1"; sem nada, lista os perfis')
-    parser.add_argument("imagem", nargs="?", help="PNG, JPG, WebP...")
-    parser.add_argument("--remover", action="store_true", help="volta ao ícone do navegador")
+    parser = argparse.ArgumentParser(prog="browmove.avatar", description=tr("Sets the picture of a profile."))
+    parser.add_argument("profile", nargs="?", help=tr("such as brave:Default; leave it out to list the profiles"))
+    parser.add_argument("image", nargs="?", help="PNG, JPG, WebP...")
+    parser.add_argument("--remove", action="store_true", help=tr("go back to the browser icon"))
     args = parser.parse_args()
-    if not args.perfil:
+    if not args.profile:
         for browser in list_browsers():
             for profile in browser["profiles"]:
                 print(f'"{profile["id"]}"  {profile["name"]}')
         return
-    if bool(args.imagem) == args.remover:
-        parser.error("informe uma imagem ou --remover")
+    if bool(args.image) == args.remove:
+        parser.error(tr("give an image or --remove"))
     try:
-        set_avatar(args.perfil, convert(args.imagem) if args.imagem else None)
+        set_avatar(args.profile, convert(args.image) if args.image else None)
     except (ValueError, OSError, subprocess.CalledProcessError) as error:
-        sys.exit(f"Erro: {error}")
-    print("Pronto. Abra o navegador para ver.")
+        sys.exit(tr("Error: {error}").format(error=error))
+    print(tr("Done. Open the browser to see it."))
 
 
 if __name__ == "__main__":

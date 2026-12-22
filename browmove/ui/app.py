@@ -3,6 +3,7 @@ from pathlib import Path
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk
 
 from .. import __version__, browsers
+from ..i18n import tr
 from .common import load_profiles, switcher_bars
 from .faces import COLORS, FacesPage
 from .move import ChoosePage, RoutePage
@@ -19,22 +20,22 @@ class Window(Adw.ApplicationWindow):
         self.route, self.faces = RoutePage(self), FacesPage(self)
         self.stack = Adw.ViewStack()
         self.stack.add_titled_with_icon(
-            Gtk.ScrolledWindow(child=self.route, hscrollbar_policy=Gtk.PolicyType.NEVER), "move", "Mudança", "send-to-symbolic")
-        self.stack.add_titled_with_icon(self.faces, "faces", "Fotos de perfil", "avatar-default-symbolic")
+            Gtk.ScrolledWindow(child=self.route, hscrollbar_policy=Gtk.PolicyType.NEVER), "move", tr("Move"), "send-to-symbolic")
+        self.stack.add_titled_with_icon(self.faces, "faces", tr("Profile pictures"), "avatar-default-symbolic")
 
         menu = Gio.Menu()
-        menu.append("Backups", "win.backups")
-        menu.append("Sobre o Browmove", "win.about")
+        menu.append(tr("Backups"), "win.backups")
+        menu.append(tr("About Browmove"), "win.about")
         header, self.switcher = switcher_bars(self.stack, "Browmove")
-        header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text="Menu", primary=True))
+        header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, tooltip_text=tr("Menu"), primary=True))
         view = Adw.ToolbarView(content=self.stack)
         view.add_top_bar(header)
         view.add_bottom_bar(self.switcher)
         self.nav = Adw.NavigationView()
         self.nav.add(Adw.NavigationPage(title="Browmove", tag="home", child=view))
         self.empty = Adw.StatusPage(
-            icon_name="web-browser-symbolic", title="Nenhum par de perfis encontrado",
-            description="Instale o navegador de destino, abra-o uma vez e feche. Ele aparece aqui sozinho.")
+            icon_name="web-browser-symbolic", title=tr("No pair of profiles found"),
+            description=tr("Install the destination browser, open it once and close it. It shows up here by itself."))
         self.pages = Gtk.Stack()
         self.pages.add_named(self.nav, "main")
         empty = Adw.ToolbarView(content=self.empty)
@@ -102,7 +103,7 @@ class Window(Adw.ApplicationWindow):
             try:
                 launcher.launch_finish(result)
             except GLib.Error:
-                self.toast(f"Não consegui abrir {path}")
+                self.toast(tr("Could not open {path}").format(path=path))
         Gtk.FileLauncher(file=Gio.File.new_for_path(str(path))).launch(self, None, opened)
 
     def on_backups(self, *_):
@@ -113,11 +114,11 @@ class Window(Adw.ApplicationWindow):
         Adw.AboutDialog(application_name="Browmove", application_icon=APP_ID, version=__version__, developer_name="Carlos Elandro",
                         license_type=Gtk.License.GPL_3_0, website="https://github.com/cebpereira/browmove",
                         issue_url="https://github.com/cebpereira/browmove/issues",
-                        comments="Leva favoritos e histórico de um navegador para outro.").present(self)
+                        comments=tr("Moves bookmarks and history from one browser to another.")).present(self)
 
     def on_close(self, _):
         if self.busy:
-            self.toast("Espere terminar para fechar.")
+            self.toast(tr("Wait until it finishes to close."))
         return self.busy
 
 

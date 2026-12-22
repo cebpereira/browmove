@@ -4,12 +4,13 @@ import shutil
 
 from . import avatar, backups, browsers, chromium
 from .chromium import MigrationError
+from .i18n import tr
 
 
 def restore(backup):
     """Restaura e devolve a pasta com a cópia do que havia antes."""
     if any(name != os.path.basename(name) or not (backup.folder / name).is_file() for name in backup.files):
-        raise MigrationError("Este backup está incompleto. Nada foi alterado.")
+        raise MigrationError(tr("This backup is incomplete. Nothing was changed."))
     if backup.content == "picture":
         return avatar.restore(backup)
     return _restore_data(backup)
@@ -20,7 +21,7 @@ def _restore_data(backup):
 
     def must_be_closed():
         if browsers.running(root):
-            raise MigrationError(f"Feche o {browser['label']} e tente de novo. Nada foi alterado.")
+            raise MigrationError(tr("Close {browser} and try again. Nothing was changed.").format(browser=browser['label']))
 
     must_be_closed()
     paths = [profile / name for name in backups.DATA_FILES]

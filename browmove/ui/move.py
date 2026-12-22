@@ -4,17 +4,14 @@ from datetime import datetime
 from gi.repository import Adw, Gio, GLib, GObject, Gtk, Pango
 
 from .. import browsers
+from ..i18n import bookmarks, date, tr, visits
 from ..session import Session
-from .common import Profile, background, explain, number, switcher_bars
+from .common import Profile, background, explain, switcher_bars
 from .tree import Node, Tree
 
-ROOT_NAMES = {"bar": "Barra de favoritos", "other": "Outros favoritos", "mobile": "Favoritos do celular"}
-PERIODS = [("Últimos 7 dias", 7), ("Últimos 30 dias", 30), ("Últimos 90 dias", 90), ("Último ano", 365), ("Tudo", None)]
+ROOT_NAMES = {"bar": tr("Bookmarks bar"), "other": tr("Other bookmarks"), "mobile": tr("Mobile bookmarks")}
+PERIODS = [(tr("Last 7 days"), 7), (tr("Last 30 days"), 30), (tr("Last 90 days"), 90), (tr("Last year"), 365), (tr("Everything"), None)]
 GAP = 24
-
-
-def plural(n, one, many):
-    return f"{number(n)} {one if n == 1 else many}"
 
 
 class End(Gtk.Box):
@@ -80,10 +77,10 @@ class RoutePage(Gtk.Box):
                          margin_top=GAP, margin_bottom=GAP, margin_start=18, margin_end=18)
         self.window = window
         heading = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-        heading.append(Gtk.Label(label="Mudança de navegador", css_classes=["title-1"], wrap=True))
-        heading.append(Gtk.Label(label="Leve favoritos e histórico de um perfil para outro.", css_classes=["dim-label"], wrap=True))
-        self.source, self.target = End("Sai de"), End("Vai para")
-        swap = Gtk.Button(icon_name="object-flip-horizontal-symbolic", tooltip_text="Inverter origem e destino",
+        heading.append(Gtk.Label(label=tr("Move to another browser"), css_classes=["title-1"], wrap=True))
+        heading.append(Gtk.Label(label=tr("Take bookmarks and history from one profile to another."), css_classes=["dim-label"], wrap=True))
+        self.source, self.target = End(tr("From")), End(tr("To"))
+        swap = Gtk.Button(icon_name="object-flip-horizontal-symbolic", tooltip_text=tr("Swap source and destination"),
                           valign=Gtk.Align.CENTER, halign=Gtk.Align.CENTER, css_classes=["circular"])
         swap.connect("clicked", self.on_swap)
         self.route = Gtk.Box(spacing=16)
@@ -92,7 +89,7 @@ class RoutePage(Gtk.Box):
         self.sizes.add_widget(self.target)
         for child in (self.source, swap, self.target):
             self.route.append(child)
-        self.next = Gtk.Button(label="Escolher o que levar", halign=Gtk.Align.CENTER, css_classes=["pill", "suggested-action"])
+        self.next = Gtk.Button(label=tr("Choose what to take"), halign=Gtk.Align.CENTER, css_classes=["pill", "suggested-action"])
         self.next.connect("clicked", self.on_next)
         self.loading = False
         for child in (heading, Adw.Clamp(child=self.route, maximum_size=780), self.next):
@@ -118,20 +115,20 @@ class RoutePage(Gtk.Box):
         if not source or not target:
             return
         same = source.id == target.id
-        self.source.say("Aberto, sem problema: é só leitura" if source.running else "Nada muda neste perfil")
+        self.source.say(tr("Open, and that is fine: it is only read") if source.running else tr("Nothing changes in this profile"))
         if same:
-            self.target.say("Escolha um perfil diferente da origem", True)
+            self.target.say(tr("Choose a profile other than the source"), True)
         elif target.running:
-            self.target.say(f"Feche o {target.browser} antes de migrar", True)
+            self.target.say(tr("Close {browser} before the move").format(browser=target.browser), True)
         else:
-            self.target.say("Fechado, pronto para receber")
+            self.target.say(tr("Closed, ready to receive"))
         self.next.set_sensitive(not same and not self.loading)
 
     def busy(self, on):
         self.loading = on
         self.next.set_child(Adw.Spinner(width_request=20, height_request=20) if on else None)
         if not on:
-            self.next.set_label("Escolher o que levar")
+            self.next.set_label(tr("Choose what to take"))
         self.refresh()
 
     def on_next(self, _):
@@ -144,7 +141,7 @@ class RoutePage(Gtk.Box):
 
         def failed(error):
             self.busy(False)
-            explain(self.window, "Não dá para ler estes perfis", error)
+            explain(self.window, tr("These profiles cannot be read"), error)
         background(lambda: Session(source.id, target.id), done, failed)
 
 
@@ -153,7 +150,7 @@ def bookmark_nodes(tree):
         name = ROOT_NAMES.get(node.get("root")) or node["name"]
         if node["type"] == "url":
             return Node(name or node["url"], node["url"], locked=node["exists"], payload=node["key"])
-        return Node(name or "Sem nome", kids=[convert(k) for k in node["children"]], icon="folder-symbolic")
+        return Node(name or tr("Untitled"), kids=[convert(k) for k in node["children"]], icon="folder-symbolic")
 
     def filled(node):
         return node["type"] == "url" or any(map(filled, node["children"]))
@@ -163,9 +160,9 @@ def bookmark_nodes(tree):
 def site_node(domain, pages):
     def load():
         return [Node(p["title"] or p["url"], p["url"], weight=p["fresh"], locked=not p["fresh"], payload=[p],
-                     note=f"{datetime.fromtimestamp(p['last'] / 1e6):%d/%m/%Y}") for p in pages]
+                     note=date(datetime.fromtimestamp(p["last"] / 1e6))) for p in pages]
     fresh = sum(p["fresh"] for p in pages)
-    return Node(domain, weight=fresh, locked=not fresh, loader=load, note=" visitas", payload=pages,
+    return Node(domain, weight=fresh, locked=not fresh, loader=load, note=tr("{on} of {available} visits"), payload=pages,
                 has=lambda q: any(q in p["url"].lower() or q in p["title"].lower() for p in pages))
 
 
@@ -179,8 +176,8 @@ class Section(Gtk.Box):
         self.empty_title = empty_title
         search = Gtk.SearchEntry(placeholder_text=placeholder, hexpand=True, search_delay=200)
         search.connect("search-changed", lambda e: self.search(e.get_text()))
-        every = Gtk.Button(label="Marcar todos", css_classes=["flat"])
-        none = Gtk.Button(label="Desmarcar todos", css_classes=["flat"])
+        every = Gtk.Button(label=tr("Select all"), css_classes=["flat"])
+        none = Gtk.Button(label=tr("Select none"), css_classes=["flat"])
         every.connect("clicked", lambda _: self.tree.set_all(True))
         none.connect("clicked", lambda _: self.tree.set_all(False))
         tools = Adw.WrapBox(child_spacing=6, line_spacing=6, margin_top=12, margin_bottom=8, margin_start=12, margin_end=12)
@@ -194,7 +191,7 @@ class Section(Gtk.Box):
 
     def search(self, text):
         found = self.tree.search(text)
-        self.empty.set_title("Nada com esse texto" if self.tree.roots else self.empty_title)
+        self.empty.set_title(tr("Nothing with this text") if self.tree.roots else self.empty_title)
         self.stack.set_visible_child_name("tree" if found else "empty")
 
     def fill(self, roots):
@@ -207,23 +204,25 @@ def passwords_page(window, source, target):
         return ("chrome" if profile.key == "chromium" else profile.key) + "://password-manager/settings"
     page = Adw.PreferencesPage()
     group = Adw.PreferencesGroup(
-        title="Senhas vão por um arquivo CSV",
-        description="O Browmove não lê suas senhas. Os próprios navegadores exportam e importam.")
+        title=tr("Passwords go in a CSV file"),
+        description=tr("Browmove does not read your passwords. The browsers export and import them."))
     steps = [
-        (f"Exporte no {source.browser}", f"No perfil {source.name}, abra {address(source)}", address(source)),
-        (f"Importe no {target.browser}", f"No perfil {target.name}, abra {address(target)}", address(target)),
-        ("Confira algumas senhas no destino", "Entre em um ou dois sites para ter certeza", None),
-        ("Apague o arquivo CSV e esvazie a lixeira", "Ele guarda todas as senhas em texto puro", None)]
+        (tr("Export in {browser}").format(browser=source.browser),
+         tr("In the {profile} profile, open {address}").format(profile=source.name, address=address(source)), address(source)),
+        (tr("Import in {browser}").format(browser=target.browser),
+         tr("In the {profile} profile, open {address}").format(profile=target.name, address=address(target)), address(target)),
+        (tr("Check a few passwords in the destination"), tr("Sign in to one or two sites to be sure"), None),
+        (tr("Delete the CSV file and empty the trash"), tr("It holds every password in plain text"), None)]
     for number, (title, subtitle, copy) in enumerate(steps, 1):
         row = Adw.ActionRow(title=title, subtitle=GLib.markup_escape_text(subtitle))
         row.add_prefix(Gtk.Label(label=str(number), css_classes=["title-4", "accent"], width_chars=2))
         if copy:
-            button = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text="Copiar endereço",
+            button = Gtk.Button(icon_name="edit-copy-symbolic", tooltip_text=tr("Copy address"),
                                 valign=Gtk.Align.CENTER, css_classes=["flat"])
 
             def on_copy(_, text=copy):
                 window.get_clipboard().set(text)
-                window.toast("Endereço copiado. Cole na barra do navegador.")
+                window.toast(tr("Address copied. Paste it in the browser's address bar."))
             button.connect("clicked", on_copy)
             row.add_suffix(button)
         group.add(row)
@@ -233,32 +232,34 @@ def passwords_page(window, source, target):
 
 class ChoosePage(Adw.NavigationPage):
     def __init__(self, window, session, source, target):
-        super().__init__(title="O que vai na mudança?")
+        super().__init__(title=tr("What goes in the move?"))
         self.window, self.session, self.source, self.target = window, session, source, target
-        self.marks = Section("Buscar favorito", "Este perfil não tem favoritos", "user-bookmarks-symbolic", open_depth=1)
+        self.marks = Section(tr("Search bookmarks"), tr("This profile has no bookmarks"), "user-bookmarks-symbolic", open_depth=1)
         self.period = Gtk.DropDown.new_from_strings([p[0] for p in PERIODS])
-        self.period.set_tooltip_text("Período do histórico")
+        self.period.set_tooltip_text(tr("History period"))
         self.period.set_selected(2 if session.keeps90 else 4)
         self.period.connect("notify::selected", lambda *_: self.fill_history())
-        self.history = Section("Buscar site ou página", "Nenhuma visita nesse período", "document-open-recent-symbolic", extra=self.period)
-        self.expiry = Adw.Banner(title=f"O {target.browser} apaga sozinho visitas com mais de 90 dias")
+        self.history = Section(tr("Search sites or pages"), tr("No visits in this period"), "document-open-recent-symbolic", extra=self.period)
+        self.expiry = Adw.Banner(title=tr("{browser} deletes visits older than 90 days by itself").format(browser=target.browser))
         history = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         history.append(self.expiry)
         history.append(self.history)
 
         self.stack = Adw.ViewStack(vexpand=True)
-        self.stack.add_titled_with_icon(self.clamp(self.marks), "bookmarks", "Favoritos", "user-bookmarks-symbolic")
-        self.stack.add_titled_with_icon(self.clamp(history), "history", "Histórico", "document-open-recent-symbolic")
-        self.stack.add_titled_with_icon(passwords_page(window, source, target), "passwords", "Senhas", "dialog-password-symbolic")
+        self.stack.add_titled_with_icon(self.clamp(self.marks), "bookmarks", tr("Bookmarks"), "user-bookmarks-symbolic")
+        self.stack.add_titled_with_icon(self.clamp(history), "history", tr("History"), "document-open-recent-symbolic")
+        self.stack.add_titled_with_icon(passwords_page(window, source, target), "passwords", tr("Passwords"), "dialog-password-symbolic")
 
-        self.warning = Adw.Banner(title=f"Feche o {target.browser} para poder migrar")
+        self.warning = Adw.Banner(title=tr("Close {browser} to be able to move").format(browser=target.browser))
         self.summary = Gtk.Label(xalign=0, css_classes=["browmove-summary"], ellipsize=Pango.EllipsizeMode.END)
         route = Gtk.Label(xalign=0, css_classes=["dim-label", "caption"], ellipsize=Pango.EllipsizeMode.END,
-                          label=f"De {source.name} ({source.browser}) para {target.name} ({target.browser})")
+                          label=tr("From {source} ({source_browser}) to {target} ({target_browser})").format(
+                              source=source.name, source_browser=source.browser,
+                              target=target.name, target_browser=target.browser))
         text = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
         text.append(self.summary)
         text.append(route)
-        self.go = Gtk.Button(label="Migrar", css_classes=["pill", "suggested-action"])
+        self.go = Gtk.Button(label=tr("Move now"), css_classes=["pill", "suggested-action"])
         self.go.connect("clicked", self.on_go)
         bottom = Gtk.Box(spacing=12, margin_top=10, margin_bottom=10, margin_start=18, margin_end=18)
         bottom.append(text)
@@ -293,11 +294,11 @@ class ChoosePage(Adw.NavigationPage):
         self.expiry.set_revealed(self.session.keeps90 and (days is None or days > 90))
 
     def refresh(self, *_):
-        marks, visits = self.marks.tree.total()[0], self.history.tree.total()[0]
-        self.summary.set_label(f"{plural(marks, 'favorito', 'favoritos')} e {plural(visits, 'visita', 'visitas')}"
-                               if marks or visits else "Nada marcado")
+        marks, seen = self.marks.tree.total()[0], self.history.tree.total()[0]
+        self.summary.set_label(tr("{bookmarks} and {visits}").format(bookmarks=bookmarks(marks), visits=visits(seen))
+                               if marks or seen else tr("Nothing selected"))
         self.warning.set_revealed(self.target.running)
-        self.go.set_sensitive(bool(marks or visits) and not self.target.running)
+        self.go.set_sensitive(bool(marks or seen) and not self.target.running)
 
     def on_go(self, _):
         marks = [n.payload for n in self.marks.tree.selected()]
@@ -307,9 +308,9 @@ class ChoosePage(Adw.NavigationPage):
 
 class ProgressPage(Adw.NavigationPage):
     def __init__(self, window, session, source, target, marks, pages):
-        super().__init__(title="Em mudança", can_pop=False)
+        super().__init__(title=tr("Moving"), can_pop=False)
         self.window, self.source, self.target = window, source, target
-        self.state, self.result, self.shown = ("Preparando", 0, 1, ""), None, 0.0
+        self.state, self.result, self.shown = (tr("Preparing"), 0, 1, ""), None, 0.0
         self.percent = Gtk.Label(label="0%", css_classes=["browmove-percent"])
         self.phase = Gtk.Label(css_classes=["heading"])
         self.item = Gtk.Label(css_classes=["dim-label"], ellipsize=Pango.EllipsizeMode.END, max_width_chars=60)
@@ -351,19 +352,21 @@ class ProgressPage(Adw.NavigationPage):
     def on_failed(self, error):
         self.window.busy = False
         self.window.nav.pop()
-        explain(self.window, "A mudança não aconteceu", error)
+        explain(self.window, tr("The move did not happen"), error)
 
 
 class DonePage(Adw.NavigationPage):
     def __init__(self, window, result, target):
-        super().__init__(title="Mudança concluída")
-        texts = [plural(result.bookmarks, "favorito", "favoritos"), plural(result.visits, "visita", "visitas")]
+        super().__init__(title=tr("Move finished"))
         status = Adw.StatusPage(
-            icon_name="object-select-symbolic", title="Mudança concluída", css_classes=["browmove-done"],
-            description=GLib.markup_escape_text(f"{texts[0]} e {texts[1]} já estão em {target.name}, no {target.browser}."))
-        again = Gtk.Button(label="Levar outro perfil", css_classes=["pill", "suggested-action"])
+            icon_name="object-select-symbolic", title=tr("Move finished"), css_classes=["browmove-done"],
+            description=GLib.markup_escape_text(tr(
+                "{bookmarks} and {visits} are now in {profile}, in {browser}.").format(
+                bookmarks=bookmarks(result.bookmarks), visits=visits(result.visits),
+                profile=target.name, browser=target.browser)))
+        again = Gtk.Button(label=tr("Move another profile"), css_classes=["pill", "suggested-action"])
         again.connect("clicked", lambda _: window.nav.pop_to_tag("home"))
-        folder = Gtk.Button(label="Ver backups", css_classes=["pill"], action_name="win.backups")
+        folder = Gtk.Button(label=tr("See backups"), css_classes=["pill"], action_name="win.backups")
         buttons = Adw.WrapBox(child_spacing=12, line_spacing=12, align=0.5)
         buttons.append(again)
         buttons.append(folder)

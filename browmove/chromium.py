@@ -15,6 +15,8 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from .i18n import tr
+
 EPOCH = 11_644_473_600_000_000  # 1601 -> 1970, em microssegundos
 ROOTS = {"bar": "bookmark_bar", "other": "other", "mobile": "synced"}
 SCHEMES = ("http", "https", "file", "ftp")
@@ -49,15 +51,15 @@ def check_history(db):
         compatible = db.execute("SELECT value FROM meta WHERE key = 'last_compatible_version'").fetchone()
         # O Chromium sobe este número quando versões antigas não podem mais usar o banco.
         if int(compatible[0]) > HISTORY_VERSION:
-            raise UnknownFormat("histórico")
+            raise UnknownFormat("history")
         for table, used in HISTORY_COLUMNS.items():
             columns = db.execute(f"PRAGMA table_info({table})").fetchall()
             mandatory = {name for _, name, _, required, default, pk in columns
                          if required and default is None and not pk}
             if not used <= {c[1] for c in columns} or not mandatory <= used:
-                raise UnknownFormat("histórico")
+                raise UnknownFormat("history")
     except (sqlite3.DatabaseError, KeyError, ValueError, TypeError) as error:
-        raise UnknownFormat("histórico") from error
+        raise UnknownFormat("history") from error
 
 
 def load_bookmarks(path):
@@ -81,12 +83,12 @@ def load_bookmarks(path):
                 check(data["roots"][native])
         return data
     except (ValueError, KeyError, TypeError, AttributeError) as error:
-        raise UnknownFormat("arquivo de favoritos") from error
+        raise UnknownFormat("bookmarks") from error
 
 
 def domain(url):
     parts = urlsplit(url)
-    return "arquivos locais" if parts.scheme == "file" else (parts.hostname or "outros")
+    return tr("local files") if parts.scheme == "file" else (parts.hostname or tr("other"))
 
 
 def importable(url):
@@ -140,7 +142,7 @@ def _snapshot(source, folder):
         except sqlite3.DatabaseError:
             pass
         time.sleep(0.4 * (attempt + 1))
-    raise MigrationError("O histórico mudou durante a leitura. Feche o navegador de origem e tente de novo.")
+    raise MigrationError(tr("The history changed while it was being read. Close the source browser and try again."))
 
 
 def read_history(profile):
@@ -286,7 +288,7 @@ def _insert(db, table, values):
 def prepare_history(profile, pages, progress):
     source = profile / "History"
     if not source.exists():
-        raise MigrationError("O perfil de destino ainda não tem histórico. Abra-o uma vez, feche e tente de novo.")
+        raise MigrationError(tr("The destination profile has no history yet. Open it once, close it and try again."))
     temp = profile / "History.browmove"
     if any((profile / f"History{s}").exists() and (profile / f"History{s}").stat().st_size
            for s in ("-journal", "-wal")):
@@ -334,7 +336,7 @@ def prepare_history(profile, pages, progress):
                        [(ids[origin], ids[vid]) for origin, vid in links if origin in ids])
         db.commit()
         if db.execute("PRAGMA quick_check").fetchone()[0] != "ok":
-            raise MigrationError("O histórico gerado não passou na verificação. Nada foi alterado.")
+            raise MigrationError(tr("The new history did not pass the check. Nothing was changed."))
         db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
     finally:
         db.close()

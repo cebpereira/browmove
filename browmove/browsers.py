@@ -4,6 +4,8 @@ import os
 import socket
 from pathlib import Path
 
+from .i18n import tr
+
 CHROMIUM = {
     "vivaldi": ("Vivaldi", "vivaldi"),
     "brave": ("Brave", "BraveSoftware/Brave-Browser"),
@@ -55,4 +57,4 @@ def resolve(profile_id):
             if profile["id"] == profile_id:
                 root = config_home() / CHROMIUM[browser["key"]][1]
                 return browser, root, root / profile["dir"]
-    raise ValueError(f"Perfil não encontrado: {profile_id}")
+    raise ValueError(tr("Profile not found: {profile}").format(profile=profile_id))
