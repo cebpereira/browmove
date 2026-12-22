@@ -1,10 +1,14 @@
 [Desktop Entry]
 Type=Application
 Name=Browmove
-Comment=Leva favoritos e histórico de um navegador para outro
+Comment=Move bookmarks and history from one browser to another
+Comment[pt]=Leva favoritos e histórico de um navegador para outro
+Comment[pt_BR]=Leva favoritos e histórico de um navegador para outro
 Exec=@BINDIR@/browmove
 Icon=io.github.cebpereira.Browmove
 Terminal=false
 Categories=Utility;GTK;GNOME;
-Keywords=navegador;favoritos;histórico;perfil;migrar;brave;vivaldi;chrome;
+Keywords=browser;bookmarks;history;profile;migrate;brave;vivaldi;chrome;
+Keywords[pt]=navegador;favoritos;histórico;perfil;migrar;brave;vivaldi;chrome;
+Keywords[pt_BR]=navegador;favoritos;histórico;perfil;migrar;brave;vivaldi;chrome;
 StartupNotify=true

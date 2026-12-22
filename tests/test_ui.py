@@ -34,9 +34,9 @@ class Interface(Base):
 
     def test_selection_reaches_the_summary(self):
         page = self.choose()
-        self.assertEqual(page.summary.get_label(), "2 favoritos e 2 visitas")
+        self.assertEqual(page.summary.get_label(), "2 bookmarks and 2 visits")
         page.marks.tree.set_all(False)
-        self.assertEqual(page.summary.get_label(), "0 favoritos e 2 visitas")
+        self.assertEqual(page.summary.get_label(), "0 bookmarks and 2 visits")
         page.history.tree.set_all(False)
         self.assertFalse(page.go.get_sensitive())
 
@@ -66,8 +66,8 @@ class Interface(Base):
         self.assertFalse(route.loading)
         self.assertTrue(route.next.get_sensitive())
         dialog = self.window.get_visible_dialog()
-        self.assertIn("favoritos do Chromium", dialog.get_body())
-        self.assertIn("Atualize o Browmove", dialog.get_body())
+        self.assertIn("Chromium bookmarks", dialog.get_body())
+        self.assertIn("Update Browmove", dialog.get_body())
 
     def test_restore_from_the_backups_page(self):
         before = (self.dst / "History").read_bytes()

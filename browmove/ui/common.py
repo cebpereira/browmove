@@ -3,6 +3,7 @@ import threading
 from gi.repository import Adw, Gdk, GLib, GObject, Gtk
 
 from .. import avatar
+from ..i18n import tr
 
 
 class Profile(GObject.Object):
@@ -57,12 +58,8 @@ def message(error):
 def explain(window, heading, error):
     """Mostra o erro inteiro: um aviso de uma linha cortaria o que fazer."""
     dialog = Adw.AlertDialog(heading=heading, body=message(error))
-    dialog.add_response("ok", "Entendi")
+    dialog.add_response("ok", tr("Got it"))
     dialog.present(window)
-
-
-def number(n):
-    return f"{n:,}".replace(",", ".")
 
 
 def switcher_bars(stack, title):

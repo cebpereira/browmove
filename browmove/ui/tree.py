@@ -1,7 +1,7 @@
 """Árvore com caixas de seleção, usada por favoritos e histórico."""
 from gi.repository import Gio, GObject, Gtk, Pango
 
-from .common import number
+from ..i18n import number, tr
 
 OFF, ON, MIXED = range(3)
 
@@ -117,7 +117,7 @@ class Row(Gtk.TreeExpander):
         self.handler = node.connect("changed", self.sync)
         self.title.set_label(node.title)
         self.title.set_tooltip_text(node.title)
-        self.subtitle.set_label("já está no destino" if node.locked and not node.branch else node.subtitle)
+        self.subtitle.set_label(tr("already there") if node.locked and not node.branch else node.subtitle)
         self.icon.set_visible(bool(node.icon))
         self.icon.set_from_icon_name(node.icon)
         self.check.update_property([Gtk.AccessibleProperty.LABEL], [node.title])
@@ -137,7 +137,8 @@ class Row(Gtk.TreeExpander):
         self.title.set_css_classes(["dim-label"] if node.locked else [])
         if node.branch:
             on, available = node.total()
-            self.count.set_label("tudo já está no destino" if node.locked else f"{number(on)} de {number(available)}{node.note}")
+            self.count.set_label(tr("everything is already there") if node.locked else (node.note or tr("{on} of {available}")).format(
+                on=number(on), available=number(available)))
         else:
             self.count.set_label(node.note)
 

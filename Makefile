@@ -6,22 +6,40 @@ APP = io.github.cebpereira.Browmove
 LIB = $(PREFIX)/lib/browmove
 D = $(DESTDIR)
 
-.PHONY: run test hooks install uninstall
+CATALOGS = $(patsubst po/%.po,browmove/locale/%/LC_MESSAGES/browmove.mo,$(wildcard po/*.po))
 
-run:
+.PHONY: run test hooks translations po install uninstall
+
+run: translations
 	python3 -m browmove
 
-test:
+test: translations
 	python3 -m unittest
+
+translations: $(CATALOGS)
+
+browmove/locale/%/LC_MESSAGES/browmove.mo: po/%.po
+	mkdir -p $(@D)
+	msgfmt --check --output-file=$@ $<
+
+# leva os textos novos do código para os arquivos de tradução
+po:
+	xgettext --from-code=UTF-8 --language=Python --keyword=tr --keyword=ntr:1,2 --add-comments=Tradutores \
+		--package-name=Browmove --msgid-bugs-address=https://github.com/cebpereira/browmove/issues \
+		--add-location=file --sort-by-file --output=- $$(find browmove -name '*.py' | sort) \
+		| sed 's/charset=CHARSET/charset=UTF-8/' > po/browmove.pot
+	for file in po/*.po; do msgmerge --quiet --update --backup=none --no-fuzzy-matching --add-location=file "$$file" po/browmove.pot; done
+	rm po/browmove.pot
 
 hooks:
 	git config core.hooksPath .githooks
 
-install:
+install: translations
 	rm -rf "$(D)$(LIB)/browmove"
 	install -d "$(D)$(LIB)/browmove/ui" "$(D)$(PREFIX)/bin"
 	install -m644 browmove/*.py "$(D)$(LIB)/browmove/"
 	install -m644 browmove/ui/*.py browmove/ui/*.css "$(D)$(LIB)/browmove/ui/"
+	for file in $(CATALOGS); do install -Dm644 "$$file" "$(D)$(LIB)/$$file" || exit 1; done
 	printf '__version__ = "%s"\n' "$(or $(VERSION),dev)" > "$(D)$(LIB)/browmove/__init__.py"
 	printf '#!/bin/sh\nPYTHONPATH="%s" exec python3 -P -m browmove "$$@"\n' "$(LIB)" > "$(D)$(PREFIX)/bin/browmove"
 	chmod 755 "$(D)$(PREFIX)/bin/browmove"
