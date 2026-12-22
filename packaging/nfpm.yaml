@@ -33,5 +33,6 @@ overrides:
       - python3 >= 3.11
       - python3-gobject
       - python3-cairo
+      - gobject-introspection
       - gtk4
       - libadwaita >= 1.7
